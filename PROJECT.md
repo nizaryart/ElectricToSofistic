@@ -5,16 +5,41 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 ## START HERE (handover, 2026-12-24)
 **Status:** the microwave part (graded) is designed and simulated. The live rack is accepted as the prototype. The diode ladder filter and the envelope + accent module exist as real circuits and were simulated together. Nothing is built yet.
 
+**NEXT: a discussion, not work yet** (Nizar, 2026-12-24). Nizar will write "continue". Then talk through the three subjects below, in simple English, with a recommendation for each. Agree on the choice before building. The VCA stays the next circuit unless Nizar chooses otherwise.
+
+*1. Technical side: how to improve it.* Ideas, not decisions:
+- VCA, then distortion: the acid voice becomes complete, then one schematic from saw to output.
+- PLL as a real design (loop filter values, phase margin, settling, spurs) instead of an ideal model. It is the weakest link between the microwave part and the music.
+- The two 2.4 GHz sources are under 1 MHz apart: estimate how much isolation they need.
+- C7 of 0.2 pF: find a matching network with larger values, or include the board's own capacitance.
+- A small real prototype: filter + envelope on a breadboard; amplifier board measured against the simulation.
+
+*2. A pad synth.* Nizar likes the idea. To discuss:
+- Sound: slow attack, long release, 2 detuned oscillators per note, soft filter, wide stereo. It follows the chords and progressions that exist already.
+- Rack: the engine (`sound/voice.js`) plays one note at a time. A pad needs 3 or 4 voices, and a real release (the VCA release is fixed at 6 ms today). One voice uses about 6 % CPU, so 4 voices about 25 %: a lighter version with one shared filter ("paraphonic") is worth comparing.
+- Real build: one VCO + PLL per note is expensive. Alternative to check: one fixed 2.4 GHz source divided by 4096 (586 kHz), then by a whole number per note, like the old "string machines". Rounding error by hand calculation: under 1 cent at 440 Hz, about 3 cents near 2 kHz.
+- Label it "buildable" or "software only".
+
+*3. The rack: live visualisations and comfort.* Today it shows the RF pitch over 4 seconds, a fixed curve of the amplifier gain, step lights and mixer meters. Ideas:
+- Filter curve that moves live with cutoff, resonance, envelope and accent (the best link to our circuit).
+- Oscilloscope and spectrum, before and after the filter.
+- Envelope and accent capacitor traces, as in `envelope.sch`.
+- Signal path that lights up: PLL -> VCO -> mixer -> /4096 -> filter -> VCA, with the real values of the current note.
+- Modular look with patch cables, later. Also: saving patterns, recording to WAV, MIDI keyboard.
+- To do it, the engine must send its state (cutoff, envelope, accent) to the page about 30 to 60 times per second.
+
+*Questions for Nizar:* what does the rack sound need (no feedback received yet)? Which music? Has the teacher agreed to the topic? Deadline, and simulation only or something built? Access to a VNA and spectrum analyser at school? Budget? Does Nizar own a TD-3-AM?
+
 **What is left, in order**
 1. ~~Envelope + accent circuit~~ done 2026-12-24
 2. **VCA circuit** (next)
 3. Distortion circuit
 4. Rest of the audio path as circuits: /4096 divider with saw, square and sub outputs; slide switch in the PLL loop filter
 5. Join the acid voice in one Qucs-S schematic and compare it with the rack
-6. Drums: adjust, or Nizar's own samples
-7. Interface design, modular style (VCV Rack / Eurorack thinking)
+6. Instruments: pad (to discuss), drums or Nizar's own samples
+7. Interface design, modular style (VCV Rack / Eurorack thinking), live visualisations
 8. Build plan: exact parts, prices, power supply, RF PCB, tests
-9. Report: **first version written 2026-12-24** in French, `report/Rapport_Synthetiseur_2.4GHz.pdf` (Nizar wants a professional PDF). Update it after each new circuit. Then the presentation
+9. Report: **17 pages, audited 2026-12-24**, in French, `report/Rapport_Synthetiseur_2.4GHz.pdf` (Nizar wants a professional PDF). Update it after each new circuit. Then the presentation
 
 **Target for steps 2 and 3** (what the rack does now, `sound/voice.js`)
 | Block | Behaviour to reproduce |
@@ -24,7 +49,7 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 
 Levels: gate and accent 10 V, envelope 0 to 8 V, cutoff input 1 V per octave (0 V = 762 Hz), audio +/-5 V. On the acid line the filter output is 0.30 V rms, 0.87 V peak, so the VCA needs a gain of about 5.
 
-**Git:** local repository since 2026-12-24, branch `main`. Nizar creates the online repository (name: ElectricToSofistic). Push only when asked.
+**Git:** branch `main`, private repository https://github.com/nizaryart/ElectricToSofistic. **No line about Claude in commits or pull requests** (Nizar's rule). Before a commit: `bash tools/qucs_sync.sh`. The push uses the Windows GitHub login (repository setting). From a script: `WSLENV=GCM_INTERACTIVE GCM_INTERACTIVE=never GIT_TERMINAL_PROMPT=0 git push`. Before making it public: hide the commit email, and check the names in the report.
 
 **Method that works:** Python script that writes an ngspice netlist -> checks (including temperature and part tolerances) -> generated Qucs-S schematic, run and compared with the script -> values copied into the rack -> figure -> this file and `REPORT_NOTES.md`.
 
