@@ -11,7 +11,7 @@ Raw material for the report. Figures are in `figures/`.
 1. Signal source stays physical: the divide-by-4096 counter gives a square, its bits give a saw, one more divide-by-2 gives the sub-oscillator.
 2. Filter: 4-stage diode ladder with saturation at the input pair and in every diode, solved at 4 x 48 kHz.
 3. Envelope, accent (shorter decay, extra level, and a capacitor that charges when accents follow each other), distortion.
-4. Slide: the PLL switches to a slower loop filter, so the frequency glides instead of jumping. This links the RF design to the music.
+4. Slide: the microcontroller rewrites the PLL divider every 50 us, so the frequency glides instead of jumping. (A slower loop filter was the first idea; it would lose lock.)
 5. Small random differences between notes in the filter, as in real analog parts. Pitch stays exact because the PLL locks it.
 
 **Measured on the model (`sound/test_voice.mjs`).**
@@ -66,7 +66,38 @@ The accent does two things: it shortens the decay (150 k in parallel), and it ch
 | Current from the 8 V regulator | 1.4 mA at rest, 20 mA peak |
 | Envelope + filter circuits against the rack, acid bass line | within about 1 dB per octave band, 63 Hz to 8 kHz |
 
-**Limits.** Simulated, not built. Op-amp swing and part tolerances are assumed values. The sound comparison uses the rack's volume curve for both, because the VCA comes next.
+**Limits.** Simulated, not built. Op-amp swing and part tolerances are assumed values. This first sound comparison used the rack's volume curve; the complete voice, with the real VCA, is below.
+
+## PLL (figure 14)
+**Role.** It turns a note into an exact frequency hop. **Parts:** ADF4153, 20 MHz reference, five-part loop filter, our VCO.
+**Method.** Component values chosen from standard series, stability by the open loop (Bode), then a simulation of every pulse: phase detector, charge pump with 2 % mismatch and leakage, third-order sigma-delta divider, our VCO's slope.
+**Results.** Crossover 18.9 kHz, phase margin 54 degrees (at least 52.8 over 300 builds). Hops settle within 5 cents in 73 to 122 us. Lines at 2.4 GHz about -60 dBc; the division by 4096 lowers them by 72 dB.
+**Course link.** The 180 ohm resistor that feeds the chip is a power division; the two-cell buffer below is a cascade of [T] matrices.
+
+## Isolation between the two 2.4 GHz sources
+**Problem found by simulation.** An oscillator that receives a little of another signal of almost the same frequency locks onto it. Our bass notes are only 0.17 to 0.45 MHz away from their reference. With a single buffer cell the lock range is +/-560 kHz: A1 locks and the sound disappears (checked on the full circuit).
+**Solution.** Two identical pad + amplifier cells in cascade: S12 goes from -37.2 to -74.4 dB while the gain changes by -0.5 dB. Lock range +/-8 kHz.
+**Main message for the oral.** This is why the buffer amplifier exists, and why S12 matters as much as S21.
+**Limits.** 25 dB of isolation in the mixer is assumed. Leaks through the board and the supply are not simulated.
+
+## VCA and distortion (figure 15)
+**Role.** The VCA gives each note its volume; the distortion adds harmonics. **Principle.** In the LM13700, the gain is proportional to a control current. The volume contour is made from the gate, a slowly charging capacitor and the accent.
+**Results.** Volume shape within 3 % of the rack, gain 3.15, distortion of the VCA 0.06 % at normal level, 83 dB between noise and signal, stable from 5 to 45 C. Complete voice (4 circuits) against the rack: within 1.7 dB per octave band clean, 2.3 dB distorted.
+**Limits.** Own LM13700 model, checked on two datasheet values (transconductance, peak current). The noise of the op-amps is not included.
+
+## Pad
+**Principle.** Up to 5 notes per chord. Each note = 2.4 GHz / 600 / n, with n a whole number, like the old string machines but from a microwave source. The division by 600 is already inside the ADF4153. The pitch error is below 0.5 cent up to 2 kHz. The pad notes are not frequency hops: they show frequency division, the lead and the bass show the hops.
+**Sound.** 2 oscillators + sub per note, one diode ladder shared by the chord, a 3-line ensemble, a hall reverb. 6 starting sounds, 26 sound knobs, 4 voicings, added 7th and 9th.
+**Circuits (figure 16).** The microcontroller computes the envelopes and the LFO, because one knob must act on 6 notes; the volume and the filter stay analog. Step 1 is simulated: volume within 0.15 % of the rack on slow sounds, 0.9 % on the stab, distortion at most 0.31 %, 6 notes within 0.19 dB of each other.
+**Status.** Works in the rack. Still to design: note generator, chord through the filter, cutoff control, comparison of a whole chord.
+**A choice corrected by research.** The first divider chip (uPB1507) is obsolete: check the availability of each part before the build.
+
+## Arpeggio rate
+The lead can play 4 to 32 notes per bar (triplets included) while the tempo and the other instruments stay the same. In the real build this is only a program in the microcontroller.
+
+## LFO
+**Role.** A slow wave that moves the volume (tremolo), the filter (wobble) or the pitch (vibrato), with its own speed or tied to the bar. On the lead and the bass, the vibrato would be made at 2.4 GHz by the PLL.
+**Checked in the rack:** 3.00 and 7.03 cuts per second for 3 and 7 Hz, complete silence between them. Not simulated as a circuit.
 
 ## Mixing (figure 9)
 **Method.** 8 s of each style recorded from the running rack, each instrument separately, then measured: loudness (ITU-R BS.1770), true peak, level per frequency band, stereo width.
@@ -92,7 +123,7 @@ The accent does two things: it shortens the decay (150 k in parallel), and it ch
 | Crest factor (punch) | 10.5 dB | 13.8 dB |
 | Stereo | mono | side 22 dB below mid |
 
-After mixing, the 4 styles are between -14.2 and -14.4 LUFS with true peaks below -1.6 dB.
+After mixing, the 4 styles were between -14.2 and -14.4 LUFS with true peaks below -1.6 dB. With the pad added: -13.8 to -15.0 LUFS, true peaks below -1.7 dB.
 
 **Limit.** Measurements show balance, not taste: the final decisions are made by listening.
 
@@ -100,4 +131,4 @@ After mixing, the 4 styles are between -14.2 and -14.4 LUFS with true peaks belo
 In ngspice the free-running VCO drifts by -242.5 kHz per degree C (7 to 47 C; the varactor's own temperature change is not modelled). A4 is only 1.802 MHz above 2.4 GHz, so one degree moves it by about 2.5 semitones. The rack's PLL button lets people hear this.
 
 ## To write
-- RF part: transistor model, stability, amplifier, oscillator, full chain (figures 1 to 7, values in `PROJECT.md`).
+- Everything above is in the report (22 pages) except the details of the LFO. Next: the rest of the pad, then the build plan.

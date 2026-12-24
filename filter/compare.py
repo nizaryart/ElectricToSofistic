@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from vcf import *
 f0 = 110; T = 1/f0; db = lambda x: 20*np.log10(x+1e-9)
 js = """import fs from 'node:fs';const src=fs.readFileSync('../sound/voice.js','utf8');let K;const G={t:0};
-new Function('AudioWorkletProcessor','registerProcessor','G',src.replaceAll('currentTime','G.t').replaceAll('sampleRate','48000'))(class{constructor(){this.port={}}},(n,k)=>K=k,G);
+new Function('AudioWorkletProcessor','registerProcessor','G',src.replaceAll('currentTime','G.t').replaceAll('sampleRate','48000'))(class{constructor(){this.port={postMessage(){}}}},(n,k)=>K=k,G);
 const v=new K();Object.assign(v.p,{ana:0,env:0,acc:0,dec:99,cut:770,res:+process.argv[2]});for(const k in v.s)v.s[k]=k==='cut'?Math.log2(770):v.p[k];v.q.push({t:0,f:110,len:99,acc:false});
 const o=new Float32Array(48000);for(let i=0;i<48000;i+=128){v.process(0,[[o.subarray(i,i+128)]]);G.t+=128/48000}console.log(JSON.stringify([...o.slice(24000)]))"""
 open("_v.mjs", "w").write(js)

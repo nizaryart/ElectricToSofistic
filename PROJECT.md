@@ -2,52 +2,42 @@
 
 Last updated: 2026-12-24. Update this file at the end of every work step.
 
-## START HERE (handover, 2026-12-24)
-**Status:** the microwave part (graded) is designed and simulated. The live rack is accepted as the prototype. The diode ladder filter and the envelope + accent module exist as real circuits and were simulated together. Nothing is built yet.
-
-**NEXT: a discussion, not work yet** (Nizar, 2026-12-24). Nizar will write "continue". Then talk through the three subjects below, in simple English, with a recommendation for each. Agree on the choice before building. The VCA stays the next circuit unless Nizar chooses otherwise.
-
-*1. Technical side: how to improve it.* Ideas, not decisions:
-- VCA, then distortion: the acid voice becomes complete, then one schematic from saw to output.
-- PLL as a real design (loop filter values, phase margin, settling, spurs) instead of an ideal model. It is the weakest link between the microwave part and the music.
-- The two 2.4 GHz sources are under 1 MHz apart: estimate how much isolation they need.
-- C7 of 0.2 pF: find a matching network with larger values, or include the board's own capacitance.
-- A small real prototype: filter + envelope on a breadboard; amplifier board measured against the simulation.
-
-*2. A pad synth.* Nizar likes the idea. To discuss:
-- Sound: slow attack, long release, 2 detuned oscillators per note, soft filter, wide stereo. It follows the chords and progressions that exist already.
-- Rack: the engine (`sound/voice.js`) plays one note at a time. A pad needs 3 or 4 voices, and a real release (the VCA release is fixed at 6 ms today). One voice uses about 6 % CPU, so 4 voices about 25 %: a lighter version with one shared filter ("paraphonic") is worth comparing.
-- Real build: one VCO + PLL per note is expensive. Alternative to check: one fixed 2.4 GHz source divided by 4096 (586 kHz), then by a whole number per note, like the old "string machines". Rounding error by hand calculation: under 1 cent at 440 Hz, about 3 cents near 2 kHz.
-- Label it "buildable" or "software only".
-
-*3. The rack: live visualisations and comfort.* Today it shows the RF pitch over 4 seconds, a fixed curve of the amplifier gain, step lights and mixer meters. Ideas:
-- Filter curve that moves live with cutoff, resonance, envelope and accent (the best link to our circuit).
-- Oscilloscope and spectrum, before and after the filter.
-- Envelope and accent capacitor traces, as in `envelope.sch`.
-- Signal path that lights up: PLL -> VCO -> mixer -> /4096 -> filter -> VCA, with the real values of the current note.
-- Modular look with patch cables, later. Also: saving patterns, recording to WAV, MIDI keyboard.
-- To do it, the engine must send its state (cutoff, envelope, accent) to the page about 30 to 60 times per second.
-
-*Questions for Nizar:* what does the rack sound need (no feedback received yet)? Which music? Has the teacher agreed to the topic? Deadline, and simulation only or something built? Access to a VNA and spectrum analyser at school? Budget? Does Nizar own a TD-3-AM?
-
-**What is left, in order**
-1. ~~Envelope + accent circuit~~ done 2026-12-24
-2. **VCA circuit** (next)
-3. Distortion circuit
-4. Rest of the audio path as circuits: /4096 divider with saw, square and sub outputs; slide switch in the PLL loop filter
-5. Join the acid voice in one Qucs-S schematic and compare it with the rack
-6. Instruments: pad (to discuss), drums or Nizar's own samples
-7. Interface design, modular style (VCV Rack / Eurorack thinking), live visualisations
-8. Build plan: exact parts, prices, power supply, RF PCB, tests
-9. Report: **17 pages, audited 2026-12-24**, in French, `report/Rapport_Synthetiseur_2.4GHz.pdf` (Nizar wants a professional PDF). Update it after each new circuit. Then the presentation
-
-**Target for steps 2 and 3** (what the rack does now, `sound/voice.js`)
-| Block | Behaviour to reproduce |
+## START HERE (handover, 2026-12-24, late evening)
+**Where we are**
+| Part | State |
 |---|---|
-| VCA | Rise about 1.5 ms, release about 6 ms. Level on a new note 1.0, falling to 0.62 while held (time constant about 3.4 s). Accent: up to 70 % louder, set by the Accent knob |
-| Distortion | Gain 1 to 61, asymmetrical clipping, tone low-pass from 500 Hz to about 10 kHz |
+| Microwave part (graded): amplifier, oscillator, full chain | Designed, simulated, in Qucs-S |
+| Isolation between the 2.4 GHz sources | Problem found, solved with 2 buffer cells (simulated) |
+| PLL (ADF4153) | Designed, simulated pulse by pulse, in Qucs-S |
+| Acid voice: envelope, accent, filter, VCA, distortion | Designed, simulated together, in Qucs-S |
+| Pad circuits | **Step 1 of 5 done** (volume of the notes). Architecture decided |
+| Rack (`rack.html`) | Lead, bass, pad, drums, mixer. New today: pad, Chord and Notes rows, "Same chords as the others", LFO (tremolo, wobble, vibrato), arpeggio rate. Tested in Chrome, no errors |
+| Report | 22 pages, up to date, PDF also in Windows Downloads |
+| Built for real | Nothing yet |
+| Git | **Everything after commit 8e4ce0f exists only on the PC.** Asked several times, no answer yet: commit and push only when Nizar says yes |
 
-Levels: gate and accent 10 V, envelope 0 to 8 V, cutoff input 1 V per octave (0 V = 762 Hz), audio +/-5 V. On the acid line the filter output is 0.30 V rms, 0.87 V peak, so the VCA needs a gain of about 5.
+**When Nizar says "continue": two answers are waiting**
+1. Is he OK with **6 voices** for the real pad (rack unchanged)? If yes, start step 2.
+2. May I commit and push to his private repository?
+
+**NEXT: pad step 2, the note generator.** What to do:
+- Model the FPGA logic at 4 MHz: for each of the 6 notes, two saws (counters that restart after n clocks, detuned by another n), pulse with variable width, sub one octave down, mix, 1-bit output (sigma-delta), RC filter, then the VCA of step 1 (`pad/padvca.py`, input about +/-1.65 V).
+- Compare the spectrum with the rack's oscillators (`sound/pad.js`), check noise, tuning of all notes, detune, vibrato (n rewritten by the microcontroller), and complete silence of a finished note.
+- Then change `PCK` in `rack.html` from 2.4e9/256 to 2.4e9/600 and the texts "2.4 GHz / 256" (header line and help sentence of the pad). Run `bash tools/rack_test.sh shot`.
+- Then steps 3 to 5 (section "Pad: architecture and circuits").
+
+**What comes after, in order**
+1. Pad circuits, steps 2 to 5
+2. **Cleaner dashboard + live visualisations, done together.** Ideas told to Nizar, he likes everything that exists, so nothing is removed: top bar that stays on screen (Play, style, key, tempo, chord, loudness); 5 or 6 main knobs per instrument + a More button; same order everywhere (oscillator, filter, volume, LFO, effects = the signal path); round knobs; mixer with vertical faders, EQ behind a button. Visuals: moving filter curve, oscilloscope, spectrum, signal path with real values. Asked, no answer yet: which 5 or 6 knobs does he touch most?
+3. Rest of the audio path as circuits: /4096 divider with saw, square and sub outputs
+4. Study: 5 separate 2.4 GHz sources are needed today; how to go down to 3
+5. Drums or Nizar's own samples; saving patterns, WAV recording, MIDI
+6. Build plan: exact parts (check that each one can be bought), prices, power supply, RF PCB with shielding, tests
+7. Report: add the rest of the pad and the build plan. Then the presentation (strong point for the oral: the isolation problem, S12 and the [T] cascade)
+
+**Questions still open for Nizar:** the deadline (the report cover says December 2026)? Really built, or simulation only? What to change in the sound, and which music? Teacher's agreement? Ready-made LFO effects ("trance gate", "dubstep bass"): offered, no answer.
+
+**How Nizar likes to work:** talk first when he asks to talk, and do not change anything until he says yes. Short, simple English. Explain what to click. Document after each step.
 
 **Git:** branch `main`, private repository https://github.com/nizaryart/ElectricToSofistic. **No line about Claude in commits or pull requests** (Nizar's rule). Before a commit: `bash tools/qucs_sync.sh`. The push uses the Windows GitHub login (repository setting). From a script: `WSLENV=GCM_INTERACTIVE GCM_INTERACTIVE=never GIT_TERMINAL_PROMPT=0 git push`. Before making it public: hide the commit email, and check the names in the report.
 
@@ -57,13 +47,13 @@ Levels: gate and accent 10 V, envelope 0 to 8 V, cutoff input 1 V per octave (0 
 
 **Audit of 2026-12-24.** Amplifier: 0.5 dB compression at its real drive (-4.6 dBm), +10.9 dBm at 1 dB compression, 13.94 to 13.88 dB from 0 to 50 C, noise figure 4.1 dB. Matching adds under 0.5 dB of gain; its real use is to remove reflections. The chain divides load changes seen by the oscillator by 75 ([T] cascade), frequency pulling by 48 (transient).
 
-**Weak points left:** C7 0.2 pF; no board parasitics; PLL, mixer, divider ideal; two 2.4 GHz sources under 1 MHz apart may disturb each other; VCA and distortion not designed.
+**Weak points left:** C7 0.2 pF; no board parasitics; mixer and divider ideal; isolation between the 2.4 GHz sources needs shielding, not simulated; **number of 2.4 GHz sources: 5** (two lead oscillators, bass, fixed 2.400 and 2.398 GHz), so 5 PLLs and 5 oscillators to build. To study: one common fixed source for lead and bass, and dropping the 2nd lead oscillator, would leave 3.
 
 **Keep in mind**
 - Nizar writes in simple English. Use short, plain explanations, and say what to click and what to expect.
 - Keep every existing control; add, do not remove.
 - Test the rack from its real `file://wsl.localhost/...` path: Chrome refuses `blob:` scripts there, so the engine loads from a `data:` URL.
-- After editing `sound/voice.js`, run `python3 sound/build.py`, then recheck the mix (target about -14 LUFS).
+- After editing `sound/voice.js` or `sound/pad.js`, run `python3 sound/build.py`, then recheck the mix (target about -14 LUFS).
 - Qucs-S: write `1000k`, not `1M`. Oscillator runs need `reltol=1e-4`. A library part's pins come out as 1 = top left, 2 = top right, 3 = bottom left.
 - C: is almost full (about 7 GB free). D: has room.
 - Say clearly what is simulated, modelled or only assumed.
@@ -71,7 +61,7 @@ Levels: gate and accent 10 V, envelope 0 to 8 V, cutoff input 1 V per octave (0 
 **Tools** (from the `synth` folder)
 | Command | Use |
 |---|---|
-| `bash tools/rack_test.sh shot` | Plays every style in headless Chrome; prints errors and levels; screenshot in `/tmp/synth_tools/rack.png` |
+| `bash tools/rack_test.sh shot` | Tests the rack in headless Chrome in four parts: every style and pad sound, the chord buttons, the LFO, the arpeggio rate; prints errors and levels; screenshot in `/tmp/synth_tools/rack.png` |
 | `bash tools/rack_record.sh NAME` | Records every instrument and measures the mix |
 | `bash tools/qucs_sync.sh` | Copies the Qucs-S schematics into `qucs/`. Run before each commit |
 | `bash tools/qucs_run.sh SCHEMATIC FIGURE.png` | Runs a Qucs-S schematic and renders it |
@@ -85,10 +75,10 @@ Levels: gate and accent 10 V, envelope 0 to 8 V, cutoff input 1 V per octave (0 
 - Think in modules like VCV Rack / Eurorack: separate modules, patch cables, control voltages (Nizar, 2026-12-24). Levels: audio +/-5 V, 1 V per octave, envelopes 0 to 8 V (10 V is too close to the limit of a TL074 on +/-12 V), gates 10 V.
 - Document the sound design professionally in the report too (`REPORT_NOTES.md`).
 - Keep the graded part within the module: [S] matrix, gain, matching, Smith chart, stability, (noise).
-- A rack of instruments: arpeggiator lead, bass, drum samples. We refine it together, step by step.
+- A rack of instruments: arpeggiator lead, bass, pad, drums. We refine it together, step by step. Work with Nizar: talk first when he asks to talk, build when he says yes.
 
 ## The idea
-Each note is a frequency hop of a 2.4 GHz synthesizer. Mixing it with a fixed 2.4 GHz signal and dividing by 4096 gives the audio note.
+Lead and bass: each note is a frequency hop of a 2.4 GHz synthesizer. Mixing it with a fixed 2.4 GHz signal and dividing by 4096 gives the audio note. Pad: each note is the fixed 2.4 GHz source divided by a whole number (frequency division, no hop).
 Main message: **the same transistor (BFP420) is an amplifier or an oscillator, depending on what we add and how we load it.**
 
 - Graded: 2.4 GHz oscillator (VCO) + matched buffer amplifier.
@@ -116,6 +106,10 @@ Main message: **the same transistor (BFP420) is an amplifier or an oscillator, d
 - [x] Diode ladder filter designed with real parts (`filter/`, `diode_ladder.sch` in Qucs-S); the rack filter now uses the circuit's values and matches it within about 1 dB on the first 8 harmonics (110 Hz saw, resonance 60 %)
 - [x] Envelope + accent designed with real parts (`envelope/`, `envelope.sch`). Envelope + filter circuits played the acid bass line: within about 1 dB of the rack in every octave band from 63 Hz to 8 kHz (`out/acid_rack_then_circuit.wav`)
 - [x] Rack follows the circuit: an accent shortens the decay as a 150 k resistor in parallel does (was: limited to 200 ms), and its push follows the resonance pot's curve
+- [x] PLL designed with a real chip and real loop filter; isolation problem found and solved with a second buffer cell; VCA and distortion designed; the whole acid voice runs as circuits (2026-12-24)
+- [x] Pad in the rack, tested in Chrome in all 4 styles
+- [x] Rack: pad notes and chords chosen by hand in the key, "Same chords as the others" on pad and lead, LFO (tremolo, wobble, vibrato) on lead, bass and pad, arpeggio rate
+- [x] Pad circuits, step 1: volume of the notes
 - [ ] Next steps: see START HERE
 
 ## Decisions
@@ -137,6 +131,44 @@ L2 and C3 were dropped: the transistor is already unstable with a 50 ohm load (Z
 Pad between oscillator and amplifier: 75 / 130 / 75 ohm (pi, 14.45 dB), so the amplifier is not overdriven. Full chain: 2.4 GHz at 1.51 V, 103.9 MHz/V, 2.276 to 2.550 GHz over 0.25 to 3 V.
 With L1, C1 and C2 all 5 % off, 2.4 GHz stays inside the tuning range.
 
+## Pad (2026-12-24, `sound/pad.js`)
+Up to 5 notes per chord, 14 sounding at once so that chords overlap; notes common to two chords keep sounding. Per note: 2 oscillators (saw to pulse, variable width) + sub + VCA. Shared: diode ladder, LFO, 3-line ensemble; then mixer strip and its own 4 s hall. About 11 to 19 % CPU (test PC).
+Live controls: 6 sounds (starting points: strings, moving pulse, dark drone, slow sweep, glass, stab), 4 voicings, added 7th / 9th, octave, step row (play / hold / fade), 26 sound knobs, ducking, volume, mute, mixer strip.
+**Notes chosen by hand** (Nizar's request: freedom, always in the key, without adding complexity): a Chord row (the 7 chords of the key + Auto, keyboard 1 to 7 and 0) and a Notes row (the 7 notes of the key; lit = playing, click to add or remove). It acts at the next step, and follows the key and scale. Choosing a Style returns to Auto.
+**"Same chords as the others" button, on the pad and on the lead** (Nizar's request). On: it shares one chord with the others, and a chord clicked there moves everybody, bass included. Off: it keeps its own chord. The lead then shows the same Chord and Notes rows as the pad, and its arpeggio uses those notes. Start: lead on, pad off. Turning the pad off gives the progression back to the others.
+
+## Pad: architecture and circuits (started 2026-12-24, `pad/`, figure 16)
+Fixed 2.4 GHz source -> / 600 inside its own PLL chip -> 4 MHz -> note generator in a small FPGA (6 notes, each / n) -> 6 volume controls added together -> our diode ladder -> ensemble (3 delay chips) -> mixer.
+
+**Choices and why** (research of 2026-12-24)
+- **Divider: no extra chip.** The uPB1507 (/256) chosen first is obsolete, with no stock at DigiKey. The ADF4153 already divides 2.4 GHz by 600, and its MUXOUT pin can output that signal ("N DIVIDER OUTPUT", datasheet Rev. G, Table 9). Rounding error: 0.1 cent at 440 Hz, 0.43 at 2 kHz, 0.87 at 4 kHz. To check on the real chip: the width of the pulses. To say honestly: this 4 MHz is locked to the quartz, as the 2.4 GHz itself is. Spare solution: HMC363S8GE (/8, DC to 12 GHz, listed as active) followed by a counter.
+- **Envelopes, LFO and filter movement computed by the microcontroller.** One knob must act on all the notes at once; analog envelopes would need 6-gang pots. The Roland Juno-106 does the same: its firmware updates the envelopes 238 times per second (source: guide of the KR-106 emulator). Ours: 3,800 times. The sound itself stays analog (VCA, filter), so the pad needs no separate LFO circuit.
+- **6 voices instead of 5.** Three LM13700 contain 6 amplifiers, so the sixth is almost free (the Juno also has 6). The rack lets 14 notes fade together. Fading notes cut at a chord change, all keys and progressions of the rack: chords of 3 notes, none; 4 notes with "Smooth changes", 0.45 on average (1.36 with 5 voices); 4 notes in the other voicings, about 1.5; 5 notes, 0.9 to 3. With 8 voices (4 chips), none for 3 and 4 notes. **Recommendation: 6 voices, the rack stays as it is, and the limit is written in the report.** Nizar has not confirmed yet.
+- **Note generator in an FPGA** (Tang Nano 9K board or similar, free tools), one output pin per note, 1-bit signal + RC filter. Because a wave always lasts a whole number of clock periods, its unwanted frequencies fall exactly on its own harmonics, so nothing sounds out of tune. The other way, one analog saw circuit per oscillator as in the Juno (Pico DCO projects), would need 12 of them.
+- **Ensemble:** V3207 (1024 stages) covers our 4.6 to 12.5 ms with a clock of 41 to 113 kHz.
+
+**Plan:** 1. ~~volume of the notes~~ done; 2. **next: note generator** (saw, pulse, sub, logic simulation; it must also silence a finished note; then change the rack's constant from / 256 to / 600, `PCK` in `rack.html`, inaudible); 3. chord through the ladder: overload, level, the Drive knob; 4. cutoff control from the microcontroller (envelope + wobble); 5. whole chord against the rack, Qucs-S schematics, report.
+
+**Step 1, values:** Raspberry Pi Pico (RP2040), 12-bit PWM at 30.5 kHz with the rounding error carried over; per note 4.7 k + 100 nF, 4.7 k + 47 nF, 10 k, one op-amp section + BC557, half an LM13700 (10 k, 2 x 1 k, 22 k), 1 uF; one common op-amp with 39 k. For 6 notes: 3 x LM13700, 2 x TL074, 6 x BC557.
+
+**Step 1, results** (`check_padvca.py`; the rack's values are read inside `pad.js`)
+- Volume against the rack: 0.02 to 0.15 % rms on slow sounds, 0.9 % on the stab. The smoothing delays everything by about 1 ms: on the 5 ms attack this is a 21 % difference for an instant, only a time shift.
+- Steps in the quiet tail: -98 to -116 dB (-85 dB without the error carry-over). PWM ripple -64 dB, at 30.5 kHz.
+- Gain follows the control down to 0.1 %. Distortion 0.07 to 0.31 %. Six notes with real part errors: 0.19 dB apart. Noise of 6 notes 72 dB below 1 V rms.
+- On/off click of a silent note: 12 mV, 27 mV with a 2 mV offset, for a note of about 1 V.
+- Limit: an op-amp offset of up to 10 mV lets a stopped note through at about -50 dB. This is why the note generator must silence it.
+
+**Sources:** [thea.codes, Juno oscillators](https://blog.thea.codes/the-design-of-the-juno-dco/), [KR-106 guide](https://kayrock.org/kr106/guide.html), [pico-dco](https://github.com/polykit/pico-dco), [uPB1507 at DigiKey](https://www.digikey.com/en/products/detail/cel/UPB1507GV-E1/262756), [HMC363](https://www.analog.com/en/products/hmc363s8g.html), [V3207](https://www.coolaudio.com/docs/COOLAUDIO_V3207_DATASHEET.pdf). Not found: how a real Juno-106 treats a fading note when it needs its voice.
+
+## Arpeggio rate (2026-12-24)
+**This is the effect Nizar was trying to remember:** the speed of the arpeggio, not the tempo. Menu "Arpeggio rate" in the lead: 1/4, 1/8, 1/8 triplet, 1/16 (start value, the old behaviour), 1/16 triplet, 1/32. The lead reads its 16 steps, accents and slides at that speed; bass, pad and drums do not change. Triplets restart the steps at each bar; 1/16 and 1/32 follow the swing.
+Checked in Chrome at 180 BPM with 30 % swing: right number of notes for each rate, timing error 0.000 ms, bass unchanged (`rack_test.sh`, part rate). Real build: only the microcontroller's program. At 1/32 and 128 BPM a note lasts 59 ms, the PLL needs about 0.1 ms.
+
+## LFO, one for each of lead, bass and pad (2026-12-24)
+Added while we were looking for the name of the arpeggio rate; Nizar keeps it. He chose **tremolo** (sound on/off, with its own speed, not the tempo). Knobs: Tremolo (volume), Wobble (filter, up to 4 octaves), Vibrato (pitch, up to 50 cents); the pad also has pulse width. Shapes: sine, triangle, falling saw, square (on/off), random. Rate: free from 0.03 to 20 Hz, or tied to the bar (1 bar to 1/32, triplets). A lamp shows the real wave: the engines now send it to the page about 45 times per second, which is the start of the live visualisations.
+Amounts start at 0 on lead and bass, so the old sound is unchanged. `node sound/test_lfo.mjs` and `rack_test.sh` (part lfo): 3.00 and 7.02 per second measured for 3 and 7 Hz, 3.99 for 1/8 at 120 BPM, full silence between pulses.
+Real build: a slow wave computed by the microcontroller (as for the pad); tremolo = into the VCA control, wobble = into the filter's 1 V per octave input, vibrato = rewriting the PLL divider. **Not simulated as a circuit.**
+
 ## Filter values (+/-12 V)
 Ladder: C2, C3, C4 33 nF, C1 18 nF, Q1 to Q10 BC547. Input Rin 82 k, 1 k to the 3 V bias. Output amplifier gain 99 (Rg 1 k, 10 k, 10 k / 47 k).
 Resonance: 100 k pot, Rs1 4.7 k, Rs2 100 k (keeps some bass), Cfb 470 nF, Rfb 3.3 k. Whistles at maximum.
@@ -151,17 +183,35 @@ Sequencer rules: 10 V gate; tied notes keep the gate high (slide); accent line g
 Simulation: use `method=gear`. The default method makes the latch stop some attacks too early.
 SPICE trap: write 1000k, not 1M. In SPICE, M means milli.
 
-## PLL numbers
-PFD 4 MHz, step 1 kHz (MOD 4000), loop bandwidth 20 kHz, settles in about 0.1 ms. Lead reference 2.400 GHz, bass 2.398 GHz.
+## PLL (designed 2026-12-24, `pll/`, `pll.sch`)
+ADF4153, numbers from its datasheet Rev. G (Nizar's copy in Downloads). Reference 20 MHz / 5 = PFD 4 MHz, MOD 4000, step 1 kHz, prescaler 8/9, RSET 5.1 k, charge pump 0.625 mA, VP 5 V, low spur mode.
+Loop filter: C1 1.5 nF, R2 1.2 k + C2 22 nF, R3 1.2 k, C3 470 pF. Crossover 18.9 kHz, phase margin 54.2 degrees, closed loop 31.6 kHz. Same result in Qucs-S.
+- 300 builds (C 5 %, R 1 %, pump 5 %, Kvco 15 %): margin 52.8 to 55.4 degrees, crossover 16 to 22 kHz.
+- Hops of 0.17 to 7.2 MHz: within 5 cents in 73 to 122 us, no cycle slip (phase error at most 22 ns of 250).
+- Spurs in the pulse-by-pulse model: about -55 to -65 dBc at 2.4 GHz, so about -130 dBc after /4096 (the division takes off 72 dB).
+- Pitch error of the 1 kHz step: up to 1.2 cents on the lead, 4.1 on the lowest bass notes.
+- The chip accepts -8 to 0 dBm: a 180 ohm resistor from the output gives it about -5 dBm.
+- **Slide corrected:** a slow loop filter cannot do it. An octave would build up about 15 turns of phase error, the detector handles 1. Instead the microcontroller rewrites the divider every 50 us along the same curve: 1.4 cents rms from the rack's slide. The rack's sound does not change.
+- Lead reference 2.400 GHz, bass 2.398 GHz.
+
+## Isolation between the 2.4 GHz sources (found 2026-12-24, `rf/isolation*.py`)
+**Problem:** each oscillator is only 0.17 to a few MHz from its fixed reference. If the reference leaks into it, it locks onto it and the note disappears. ngspice: a leak of -42 dBm at the oscillator pulls it over about +/-2 MHz, and this range halves every 6 dB. With one pad + amplifier and an ASSUMED 25 dB of isolation in the mixer, the leak is -53 dBm: range +/-560 kHz. Checked on the full chain: A1 on the bass (225 kHz away) locks.
+**Fix: two pad + amplifier cells in cascade** ([T] matrices): S12 -37.2 to -74.4 dB, gain only -1.1 dB, K 2955. Leak -90 dBm, range +/-8 kHz. Checked on the full chain with a leak 37 dB lower: no lock.
+This needs shielding and separate supplies, because other paths (board, supply) must stay below -90 dBm too. Reserve idea: divide by more than 4096, which moves the notes further from the reference.
+
+## VCA + distortion values (designed 2026-12-24, `vca/`, `vca.sch`)
+VCA: LM13700 (own model `ota.lib`: 9320 uS against 9600 typical, peak 490 uA against 500). Contour: R1 1 M, C1 3.3 uF + R2 820 k, accent 10 k pot + 680 k, 620 k to ground, 6.8 nF. Follower with 1N4148, 4.7 k, 220 nF, 27 k into a BC557. Input 1 uF + 10 k, 2 x 1 k, diodes fed by 22 k, output 120 k. Offset trimmer through 1 M.
+Distortion: 75 k / 8.2 k, gain 1 + 60 k pot / 1 k, 2.2 k, one 1N4148 against two, tone 1.6 to 32 k with 10 nF, output gain 4.3. Bypass switch.
+- Volume shape within 3 % of the rack; gain 3.15; THD 0.06 % at 0.3 V, 0.65 % at 3 V; gain 3.18 to 3.12 from 5 to 45 C; 12 builds 3.11 to 3.23; click 35 mV; noise 83 dB below 3 V rms.
+- **Whole acid voice as circuits** (envelope + filter + VCA + distortion) against the rack: within 1.7 dB per octave band clean, 2.3 dB with 34 % distortion (`out/acid_voice_rack_then_circuit.wav`: rack then circuit, clean, then distorted).
 
 ## Simulation accuracy
 Oscillator runs need `reltol=1e-4`. The default 1e-3 shifts the frequency by up to 100 MHz.
 
 ## Limits to state honestly
-- The comparison of the circuits with the rack uses the rack's volume curve, because the VCA is not designed yet.
-- The filter and the envelope are simulated, not built. TL074 model is simplified; its own noise is not included.
+- The filter, the envelope, the VCA, the distortion and the PLL are simulated, not built. TL074 model is simplified; its own noise is not included.
 - The live rack is a real-time model, not ngspice running live. Its amplifier curve is a stored ngspice result and does not change the sound.
-- The PLL is an ideal linear model: no spurs. VCO noise is inaudible after /4096.
+- The rack uses a simple PLL curve; `pll/` has the detailed model. VCO noise (assumed value) is inaudible after /4096. The mixer's 25 dB isolation is an assumption.
 - C7 is only 0.2 pF: a real board's tracks could add as much.
 
 ## Build view (candidate parts, to verify before buying)
@@ -169,26 +219,26 @@ Oscillator runs need `reltol=1e-4`. The default 1e-3 shifts the frequency by up 
 |---|---|
 | Arpeggiator, sequencer, drums | Microcontroller, e.g. Raspberry Pi Pico |
 | PLL control | Fractional-N PLL chip for an external VCO, e.g. ADF4153, + quartz reference |
-| VCO, pad, amplifier | Our design: 2 x BFP420, SMV1231. Needs a proper RF PCB |
-| Fixed 2.4 GHz | Second PLL |
+| VCO, pad, amplifier | Our design with **two** pad + amplifier cells: 3 x BFP420, SMV1231. Needs a proper RF PCB and shielding |
+| Fixed 2.400 and 2.398 GHz | Two more VCO + PLL. The first one also feeds the pad (MUXOUT pin, 4 MHz) |
 | Mixer | Small 2.4 GHz mixer, to choose |
 | Divide by 4096 | 74HC4040 (12-stage counter): square output; its top bits + R-2R resistors give the saw |
 | Sub-oscillator | One more divide by 2 (74HC74) |
-| Slide | Switch the PLL to a slower loop filter |
+| Slide | The microcontroller rewrites the PLL divider every 50 us |
 | Filter | **Designed:** 12 x BC547 (sorted into matched pairs), 2 x TL074, +/-12 V supply |
 | Envelope, accent | **Designed:** 5 x BC547, BC557, 4 x 1N4148, TL074, 78L08. Resonance pot must be a dual 100 k |
-| VCA | OTA such as LM13700 |
-| Distortion | Op-amp + clipping diodes |
+| VCA | **Designed:** half an LM13700, 1 x TL074, BC557, 2 x 1N4148 |
+| Distortion | **Designed:** 1 x TL074, 3 x 1N4148, bypass switch |
+| Pad | Raspberry Pi Pico, FPGA board (Tang Nano 9K, about 15 to 22 dollars), 3 x LM13700, 2 x TL074, 6 x BC557, ladder filter as above |
+| Pad ensemble | 3 x V3207 delay chip (Coolaudio, still made, often out of stock) + clock drivers |
 | Mixer, EQ | Op-amps; simple bass/treble controls instead of full EQ on every channel |
 | Echo, reverb | Echo chip such as PT2399; reverb from a spring tank or a small DSP |
 
-Cost to remember: each oscillator needs its own VCO + PLL. Lead with 2 oscillators + bass = 3 of them. Dropping the 2nd lead oscillator saves one.
+Cost to remember: each moving oscillator needs its own VCO + PLL: lead with 2 oscillators + bass = 3. The two fixed frequencies (2.400 and 2.398 GHz) need 2 more. Total 5; see "Weak points left" for how to save some. The pad adds none: it uses the fixed 2.400 GHz source.
 
 ## Open questions
-- Which sound does Nizar want to perfect first, and does he own a TD-3-AM (a recording would help match it)?
-- Has the teacher agreed to "a 2.4 GHz frequency-hopping synthesizer, demonstrated with music"?
-- Simulation only, or a prototype? Deadline? Alone or in a group?
-- The video link Nizar mentioned never came through.
+- See START HERE for the main ones. Also: does Nizar own a TD-3-AM (a recording would help match it)? Alone or in a group (the report cover shows only his name)?
+- The video link Nizar mentioned at the start never came through.
 
 ## Files
 | File | What |
@@ -202,6 +252,11 @@ Cost to remember: each oscillator needs its own VCO + PLL. Lead with 2 oscillato
 | `envelope/make_qucs_env.py` | Qucs-S envelope schematic |
 | `filter/make_qucs_vcf.py`, `opamp.lib` | Qucs-S filter schematic |
 | `sound/voice.js` | Synth voice engine. After editing it, run `python3 sound/build.py` |
+| `pad/padvca.py`, `check_padvca.py`, `draw_arch.py` | Pad circuits, step 1, and the architecture drawing (`fr` for the report) |
+| `pad/count_cut_notes.mjs` | Counts the fading notes that a pad with 5, 6, 8 or 10 voices would cut |
+| `sound/test_lfo.mjs` | Checks of the LFO |
+| `sound/pad.js`, `test_pad.mjs` | Pad engine and its checks |
+| `out/acid_voice_rack_then_circuit.wav` | The whole acid voice: rack then circuit, clean then distorted |
 | `sound/test_voice.mjs`, `plot_filter.py` | Checks and report figure for the voice |
 | `sound/plot_mix.py`, `out/mix_*.wav` | Mix figure and recordings of the rack, before and after |
 | `report/rapport.typ` | The report (Typst). `bash report/build.sh` builds the PDF; `bash report/build.sh figures` also redraws the French figures |
@@ -210,7 +265,11 @@ Cost to remember: each oscillator needs its own VCO + PLL. Lead with 2 oscillato
 | `rf/match_amp.py`, `final_amp.py` | Matching, final amplifier check |
 | `rf/osc.py`, `final_osc.py` | Oscillator simulation, tuning curve, load pulling |
 | `rf/cours.py` | Amplifier and chain with the course's methods, noise, cascade |
+| `pll/pll.py`, `check_pll.py`, `make_qucs_pll.py` | PLL design, pulse-by-pulse simulation, checks, Qucs-S schematic |
+| `rf/isolation.py`, `isolation_chain.py`, `isolation_fix.py` | Leak between the 2.4 GHz sources: limit, check on the full chain, cascade fix |
+| `vca/vca.py`, `check_vca.py`, `voice_full.py`, `make_qucs_vca.py` | VCA + distortion, checks, whole voice against the rack, Qucs-S schematic |
+| `tools/qucs_read.py` | Reads Qucs-S result files |
 | `rf/final_chain.py` | Full chain tuning curve and note hops |
 | `rf/make_qucs.py`, `make_qucs_osc.py`, `make_qucs_chain.py` | Generate the Qucs-S schematics |
 | `figures/` | Report figures, made by `draw.py` and the rf scripts |
-| `C:\Users\pc\QucsWorkspace\Synth_prj` | Qucs-S project: `amplifier.sch`, `oscillator.sch`, `full_chain.sch`, `diode_ladder.sch`, `envelope.sch` |
+| `C:\Users\pc\QucsWorkspace\Synth_prj` | Qucs-S project: `amplifier.sch`, `oscillator.sch`, `full_chain.sch`, `diode_ladder.sch`, `envelope.sch`, `pll.sch`, `vca.sch` |

@@ -1,0 +1,21 @@
+* LM13700, one half, for Qucs-S (pins in the order Qucs-S draws them). Same circuit as ota.lib
+.subckt LM13700 IP VP IN OUT DB VN ABC
+QA ABC m VN NOTA
+QB m m VN NOTA
+QC t ABC m NOTA
+Q4 a IN t NOTA
+Q5 b IP t NOTA
+QP1 b x VP POTA
+QP2 x x VP POTA
+QP3 OUT b x POTA
+QP4 a z VP POTA
+QP5 z z VP POTA
+QP6 y a z POTA
+QN1 y w VN NOTA
+QN2 w w VN NOTA
+QN3 OUT y w NOTA
+QD1 DB DB IP NOTA
+QD2 DB DB IN NOTA
+.model NOTA NPN(IS=4e-16 BF=200 VAF=130 IKF=20m RB=80 RE=1 CJE=0.8p CJC=0.5p CJS=1p TF=0.4n XTB=1.5)
+.model POTA PNP(IS=2e-16 BF=60 VAF=60 IKF=2m RB=100 RE=5 CJE=0.8p CJC=1.5p TF=20n XTB=1.5)
+.ends

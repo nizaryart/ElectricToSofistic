@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 const SR = 48000, src = fs.readFileSync(new URL('voice.js', import.meta.url), 'utf8');
 let clock = 0, K; const load = new Function('AudioWorkletProcessor', 'registerProcessor', 'G', src.replaceAll('currentTime', 'G.t').replaceAll('sampleRate', '48000'));
-const G = { t: 0 }; load(class { constructor() { this.port = {}; } }, (n, k) => K = k, G);
+const G = { t: 0 }; load(class { constructor() { this.port={postMessage(){}}; } }, (n, k) => K = k, G);
 export function mk(p) {
   G.t = 0; const v = new K(); Object.assign(v.p, { ana: 0, env: 0, acc: 0, dec: 50 }, p); for (const k in v.s) v.s[k] = k === 'cut' ? Math.log2(v.p.cut) : v.p[k];
   return { v, run(sec, at) { const N = Math.ceil(sec * SR / 128) * 128, o = new Float32Array(N); for (let i = 0; i < N; i += 128) { at?.(G.t, v); v.process(0, [[o.subarray(i, i + 128)]]); G.t += 128 / SR; } return o; } };

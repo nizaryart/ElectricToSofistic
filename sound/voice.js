@@ -11,19 +11,29 @@ const pllStep = (t, wn, z) => {
   const d = Math.sqrt(z * z - 1), a = Math.exp((d - z) * wn * t), b = Math.exp((-d - z) * wn * t); return 1 - ((a + b) - z / d * (a - b)) / 2;
 };
 const blep = (p, d) => p < d ? (p /= d, p + p - p * p - 1) : p > 1 - d ? (p = (p - 1) / d, p * p + p + p + 1) : 0;
+// LFO: 0 sine, 1 triangle, 2 falling saw, 3 square (on/off), 4 random steps. Every shape starts high; the edges are rounded over 1.5 ms so they do not click
+class Lfo {
+  constructor() { this.ph = 0; this.r = 0; this.v = 0; this.at = -1; this.n = 0; }
+  next(sh, hz, t, sr, port) {
+    if (this.at >= 0 && t >= this.at) { this.at = -1; this.ph = 0; this.r = 1; } else if ((this.ph += hz / sr) >= 1) { this.ph -= 1; this.r = Math.random() * 2 - 1; }
+    const p = this.ph, x = sh === 1 ? Math.abs(4 * p - 2) - 1 : sh === 2 ? 1 - 2 * p : sh === 3 ? (p < .5 ? 1 : -1) : sh === 4 ? this.r : Math.cos(2 * Math.PI * p);
+    this.v += (x - this.v) * Math.min(1, 1 / (.0015 * sr)); if (++this.n >= 1024) { this.n = 0; port.postMessage({ l: this.v }); }
+    return this.v;
+  }
+}
 const square = (p, d) => { const q = p < .5 ? p + .5 : p - .5; return (p < .5 ? 1 : -1) + blep(p, d) - blep(q, d); };
 
 class SynthVoice extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.p = { cut: 400, res: .5, env: 2, dec: .4, atk: .003, acc: .6, wave: 0, sub: 0, osc2: 0, det: 8, dist: 0, tone: .6, slide: .06, ana: .3 };
-    this.s = { cut: Math.log2(400), res: .5, env: 2, acc: .6, wave: 0, sub: 0, osc2: 0, dist: 0, tone: .6 };
-    this.q = []; this.f = 0; this.f0 = 0; this.f1 = 0; this.tn = 0; this.lock = true; this.sl = false; this.off = 0; this.gate = 0;
+    this.p = { cut: 400, res: .5, env: 2, dec: .4, atk: .003, acc: .6, wave: 0, sub: 0, osc2: 0, det: 8, dist: 0, tone: .6, slide: .06, ana: .3, lshape: 0, lrate: 5, lvol: 0, lcut: 0, lpit: 0 };
+    this.s = { cut: Math.log2(400), res: .5, env: 2, acc: .6, wave: 0, sub: 0, osc2: 0, dist: 0, tone: .6, lvol: 0, lcut: 0, lpit: 0 };
+    this.lfo = new Lfo(); this.q = []; this.f = 0; this.f0 = 0; this.f1 = 0; this.tn = 0; this.lock = true; this.sl = false; this.off = 0; this.gate = 0;
     this.fe = 0; this.rise = 0; this.ae = 0; this.va = 0; this.isAcc = 0; this.ax = 0; this.a = Math.random(); this.b = Math.random(); this.h = 0;
     this.y1 = this.y2 = this.y3 = this.y4 = 0; this.s1 = this.s2 = this.s3 = this.s4 = 0; this.fb = 0; this.cl = 0; this.e = 0; this.hp = 0; this.hx = 0; this.t1 = 0;
     this.wander = 0; this.nc = 0; this.nd = 1; this.z = new Float64Array(4);
     this.bq = [0.5411961, 1.3065630].map(Q => { const w = 2 * Math.PI * .42 / OS, c = Math.cos(w), al = Math.sin(w) / 2 / Q, n = 1 + al; return [(1 - c) / 2 / n, (1 - c) / n, -2 * c / n, (1 - al) / n]; });
-    this.port.onmessage = e => { const d = e.data; if (d.p) Object.assign(this.p, d.p); if (d.n) this.q.push(d.n); if (d.stop) { this.q = []; this.gate = 0; } };
+    this.port.onmessage = e => { const d = e.data; if (d.p) Object.assign(this.p, d.p); if (d.n) this.q.push(d.n); if (d.lfo !== undefined) this.lfo.at = d.lfo; if (d.stop) { this.q = []; this.gate = 0; } };
   }
   on(n) {
     this.f0 = this.f || n.f; this.f1 = n.f; this.tn = n.t; this.off = n.t + n.len; this.lock = false; this.isAcc = n.acc ? 1 : 0;
@@ -49,11 +59,12 @@ class SynthVoice extends AudioWorkletProcessor {
       this.ax += ((this.isAcc * this.gate ? this.fe * 1.6 : 0) - this.ax) * kX;
       this.va -= this.va * kV * .35;
       this.ae += ((this.gate ? (.62 + .38 * this.va) * (1 + this.isAcc * s.acc * .7) : 0) - this.ae) * (this.gate ? kUp : kR);
+      const lf = this.lfo.next(p.lshape, p.lrate, t, sr, this.port), trem = 1 - s.lvol * (1 - lf) / 2;   // full depth with the square: sound on, sound off
       this.wander += -this.wander * 3e-5 + (Math.random() - .5) * 5e-4 * p.ana;
-      const oct = s.cut + s.env * (this.fe - .25) + s.acc * this.ax * (.8 + 1.6 * s.res * (2 - s.res)) + this.nc + this.wander;
+      const oct = s.cut + s.env * (this.fe - .25) + s.acc * this.ax * (.8 + 1.6 * s.res * (2 - s.res)) + this.nc + this.wander + s.lcut * lf;
       const fc = Math.min(16000, Math.max(20, 2 ** oct)), g = Math.tan(Math.PI * fc * CAL / fs) / Math.SQRT2, g2 = 2 * g;
       const al = s.res * (2 - s.res), k = 21.7 * al, ci = al, drv = .87,   // values from our circuit, filter/vcf.py
-        d1 = this.f / fs, d2 = d1 * r2, dh = d1 / 2, w0 = 1 - s.wave;
+        d1 = this.f * 2 ** (s.lpit * lf / 1200) / fs, d2 = d1 * r2, dh = d1 / 2, w0 = 1 - s.wave;
       const dg = 1 + 60 * s.dist * s.dist, dm = Math.min(1, s.dist * 8), mk = .86 * (1 + 1.6 * al), tk = 1 - Math.exp(-2 * Math.PI * 500 * 2 ** (s.tone * 4.3) / fs);
       let y = 0;
       for (let j = 0; j < OS; j++) {
@@ -73,7 +84,7 @@ class SynthVoice extends AudioWorkletProcessor {
         this.e = x - k * v4; this.fb += (v4 - this.fb) * hpk;
         this.s1 = 2 * v1 - this.s1; this.s2 = 2 * v2 - this.s2; this.s3 = 2 * v3 - this.s3; this.s4 = 2 * v4 - this.s4;
         this.y1 = v1; this.y2 = v2; this.y3 = v3; this.y4 = v4;
-        this.hp += (v4 - this.hp) * dck; y = (v4 - this.hp) * mk * this.ae;           // coupling capacitor, then VCA
+        this.hp += (v4 - this.hp) * dck; y = (v4 - this.hp) * mk * this.ae * trem;           // coupling capacitor, then VCA
         if (dm > .001) { const w = th(y * dg + .25) - .2448; this.t1 += (w - this.t1) * tk; y += (this.t1 * .42 - y) * dm; }
         let c = B0, v = c[0] * y + z[0]; z[0] = c[1] * y - c[2] * v + z[1]; z[1] = c[0] * y - c[3] * v; y = v;
         c = B1; v = c[0] * y + z[2]; z[2] = c[1] * y - c[2] * v + z[3]; z[3] = c[0] * y - c[3] * v; y = v;

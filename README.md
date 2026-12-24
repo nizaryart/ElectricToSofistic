@@ -1,6 +1,6 @@
 # ElectricToSofistic
 
-A synthesizer whose notes are frequency hops of a 2.4 GHz oscillator. Project for the "Circuits micro-ondes" module, ENSA de Fès.
+A synthesizer whose notes come from 2.4 GHz oscillators: frequency hops for the lead and the bass, frequency division for the pad. Project for the "Circuits micro-ondes" module, ENSA de Fès.
 
 **Everything is simulated: no circuit has been built yet.**
 
@@ -9,13 +9,15 @@ A synthesizer whose notes are frequency hops of a 2.4 GHz oscillator. Project fo
 | `rack.html` | The live synthesizer. Open it in Chrome |
 | `report/Rapport_Synthetiseur_2.4GHz.pdf` | The report, in French |
 | `PROJECT.md` | Plan, status, decisions and values. Start here |
-| `qucs/` | Qucs-S schematics: amplifier, oscillator, full chain, filter, envelope |
-| `out/acid_rack_then_circuit.wav` | The acid bass line: rack first, then the simulated circuits |
+| `qucs/` | Qucs-S schematics: amplifier, oscillator, full chain, PLL, filter, envelope, VCA and distortion |
+| `out/acid_voice_rack_then_circuit.wav` | The acid bass line: rack then simulated circuits, clean then distorted |
 
 | Folder | Content |
 |---|---|
-| `rf/` | Microwave part: amplifier, oscillator, full chain |
-| `filter/`, `envelope/` | Diode ladder filter, envelope and accent |
+| `rf/` | Microwave part: amplifier, oscillator, full chain, isolation between the sources |
+| `pll/` | PLL and its loop filter |
+| `filter/`, `envelope/`, `vca/` | Diode ladder filter, envelope and accent, VCA and distortion |
+| `pad/` | Pad circuits (in progress) |
 | `sound/` | Sound engine of the rack |
 | `report/`, `figures/` | Report source and figures |
 | `tools/` | Test and build scripts |

@@ -13,7 +13,7 @@ for i, c in enumerate(no):
     st.append((t, L, int(ac[i]))); js.append(dict(t=t, f=F0*2**(H[c]/12), len=L, acc=ac[i] == "1", sl=prev))
 end = .02+16*STEP
 open("_v.mjs", "w").write("""import fs from 'node:fs';const src=fs.readFileSync('../sound/voice.js','utf8');let K;const G={t:0},[N,P,end]=JSON.parse(process.argv[2]);
-new Function('AudioWorkletProcessor','registerProcessor','G',src.replaceAll('currentTime','G.t').replaceAll('sampleRate','48000'))(class{constructor(){this.port={}}},(n,k)=>K=k,G);
+new Function('AudioWorkletProcessor','registerProcessor','G',src.replaceAll('currentTime','G.t').replaceAll('sampleRate','48000'))(class{constructor(){this.port={postMessage(){}}}},(n,k)=>K=k,G);
 const v=new K();Object.assign(v.p,{ana:0,...P});for(const k in v.s)v.s[k]=k==='cut'?Math.log2(P.cut):v.p[k];v.a=.5;v.q.push(...N);const n=Math.ceil(end*48000),o=[],f=[],g=[],b=new Float32Array(1);
 for(let i=0;i<n;i++){v.process(0,[[b]]);o.push(b[0]);f.push(v.f);g.push(v.ae);G.t+=1/48000}console.log(JSON.stringify({o,f,g}))""")
 r = json.loads(subprocess.run(["node", "_v.mjs", json.dumps([js, K, end])], capture_output=True, text=True).stdout); os.remove("_v.mjs"); y, f, g = (np.array(r[k]) for k in "ofg")

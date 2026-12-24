@@ -68,7 +68,9 @@
   - *Amplificateur.* Gain de 13,9 dB à 2,4 GHz, adaptation meilleure que −21 dB aux deux accès, stabilité inconditionnelle de 0,1 à 6 GHz.
   - *Oscillateur.* 2,4 GHz pour une commande de 1,48 V, sensibilité de 103 MHz/V, +10,4 dBm.
   - *Isolation.* Une variation de charge de 25 à 200 Ω déplace l'oscillateur seul de 721 MHz, contre 15 MHz derrière l'atténuateur et l'amplificateur.
-  - *Son.* Un filtre en échelle de diodes et un module d'enveloppe, conçus avec des composants courants, reproduisent le son du synthétiseur jouable à environ 1 dB près par octave.
+  - *PLL.* Conçue autour de l'ADF4153 : une note est stable en 0,1 ms environ, avec une marge de phase de 54°.
+  - *Accrochage.* Deux sources à 2,4 GHz trop proches peuvent se verrouiller l'une sur l'autre. Deux cellules tampon en cascade règlent ce problème en simulation.
+  - *Son.* Une voix complète (enveloppe, filtre, VCA et distorsion), conçue avec des composants courants, reproduit le son du synthétiseur jouable à moins de 1,7 dB près par octave, et 2,3 dB avec la distorsion.
   - *Limite.* Tous les résultats viennent de simulations : aucun circuit n'est encore fabriqué.
 ]
 #pagebreak()
@@ -81,9 +83,10 @@ Le projet applique ainsi les notions du module Circuits micro-ondes à un systè
 #tab((auto, 1fr, auto), [Contenu du projet et état d'avancement.],
   ..th("Partie", "Contenu", "État"),
   [Micro-ondes\ (cœur du projet)], [Oscillateur, atténuateur et amplificateur à 2,4 GHz], [Conçus et simulés],
-  [Passage au son], [PLL, mélangeur, division par 4096], [Modèles idéaux],
-  [Son], [Filtre en échelle de diodes, enveloppe et accent], [Conçus et simulés],
-  [Son], [Amplificateur commandé (VCA), distorsion], [Modèles, circuits à venir],
+  [Passage au son], [PLL et son filtre de boucle], [Conçus et simulés],
+  [Passage au son], [Mélangeur, division par 4096], [Modèles idéaux],
+  [Voix « acid »], [Enveloppe, accent, filtre, VCA, distorsion], [Conçus, simulés ensemble],
+  [Nappe (_pad_)], [Volume des notes conçu, générateur de notes à concevoir], [En cours],
   [Démonstration], [Synthétiseur jouable en direct dans un navigateur], [Fonctionne])
 
 = Principe : une note est un saut de fréquence
@@ -208,19 +211,35 @@ L'oscillateur voit $Gamma_1 = S_11 + (S_12 S_21 Gamma_L) / (1 - S_22 Gamma_L)$. 
 #fig("chaine.svg", [Chaîne complète sous Qucs-S : signaux en régime établi et spectre de sortie. Le schéma complet est en annexe A.])
 #clair[L'amplificateur ne sert pas à obtenir plus de puissance. Il sert de *tampon* : ce qui se passe à la sortie ne dérègle plus l'oscillateur, donc la note reste juste.]
 
+== Isolation entre les sources à 2,4 GHz
+Chaque oscillateur travaille très près d'une fréquence fixe de référence. Pour une note grave de 55 Hz, l'écart n'est que de 225 kHz. Or un oscillateur qui reçoit une petite partie d'un signal de fréquence voisine peut se verrouiller dessus : c'est l'*accrochage par injection*. L'écart devient nul et la note disparaît.
+
+La simulation donne la limite : une fuite de −42 dBm à la sortie de l'oscillateur l'accroche sur environ ±2 MHz, et cette plage est divisée par deux chaque fois que la fuite baisse de 6 dB. La solution consiste à placer *deux cellules identiques* (atténuateur et amplificateur) en cascade : $[T] = [T_"cellule"]^2$.
+#tab((1fr, auto, auto, auto, auto), [Fuite de la référence vers l'oscillateur, avec une ou deux cellules.],
+  ..th("Montage", $|S_21|$, $|S_12|$, "Fuite", "Plage d'accrochage"),
+  [Une cellule], [−0,6 dB], [−37,2 dB], [−53 dBm], [±560 kHz],
+  [Deux cellules], [−1,1 dB], [*−74,4 dB*], [−90 dBm], [*±8 kHz*])
+Sur la chaîne complète, la simulation temporelle confirme qu'une note située à 225 kHz de la référence s'accroche avec une seule cellule. Elle reste libre quand la fuite est 37 dB plus faible, comme avec deux cellules.
+
+*Limites.* L'isolation du mélangeur (25 dB) est une hypothèse. Les fuites par le circuit imprimé et par l'alimentation n'ont pas été simulées : un blindage sera nécessaire.
+#clair[Dans un amplificateur tampon, $S_12$ compte autant que $S_21$. C'est lui qui empêche les deux sources de se gêner.]
+
 = Du signal à 2,4 GHz à la note
-Ces blocs sont représentés par des modèles idéaux : leur conception détaillée sort du module.
+La PLL a été conçue avec un circuit réel, l'ADF4153. Le mélangeur et le diviseur restent des modèles idéaux. Cette partie dépasse le programme du module : elle est présentée brièvement.
 
 *Pourquoi une PLL est indispensable.* La note la 440 Hz ne demande qu'un décalage de 1,802 MHz, soit 17 mV sur la commande de l'oscillateur. Or celui-ci dérive de 242,5 kHz par degré : *un seul degré fausse cette note d'environ 2,5 demi-tons*. Sans PLL, les sauts simulés sur la chaîne complète sont dans le bon ordre, mais trop courts de 49 à 78 centièmes de demi-ton, une partie de cet écart pouvant venir du calcul. La PLL compare en permanence l'oscillateur à un quartz et corrige sa commande.
 
-#tab((1fr, auto), [Réglages retenus pour la PLL (modèle linéaire idéal).],
+#tab((1fr, auto), [Réglages retenus pour la PLL (ADF4153, simulée impulsion par impulsion).],
   ..th("Grandeur", "Valeur"),
   [Fréquence de comparaison], [4 MHz],
   [Pas de fréquence], [1 kHz],
-  [Bande passante de la boucle], [20 kHz],
+  [Fréquence de coupure de la boucle ouverte], [18,9 kHz],
+  [Marge de phase], [54° (52,8 à 55,4° sur 300 tirages)],
+  [Filtre de boucle], [1,5 nF ; 1,2 kΩ et 22 nF ; 1,2 kΩ et 470 pF],
   [Durée d'un saut de note], [environ 0,1 ms])
+#fig("pll.svg", [Boucle à verrouillage de phase : stabilité, et saut d'une note à son octave. La simulation suit chaque impulsion du détecteur de phase. Le schéma complet est en annexe D.])
 
-*Le glissement entre deux notes.* Dans une ligne de basse acid, certaines notes glissent vers la suivante. Ici, il suffit de ralentir la boucle de la PLL : la fréquence rejoint alors la nouvelle note en 60 ms environ. Un réglage micro-onde devient ainsi un effet musical.
+*Le glissement entre deux notes.* Dans une ligne de basse acid, certaines notes glissent vers la suivante. Ralentir la boucle de la PLL ne convient pas : pour une octave, l'erreur de phase atteindrait une quinzaine de tours, alors que le détecteur n'en accepte qu'un. Le microcontrôleur réécrit donc le rapport de division toutes les 50 µs, et la fréquence rejoint la nouvelle note en 60 ms environ. En simulation, l'écart avec la courbe voulue est de 1,4 cent efficace.
 
 *La forme d'onde.* Le diviseur par 4096 est un compteur binaire. Sa dernière sortie donne un signal carré. Ses bits de poids fort, additionnés par des résistances, donnent une dent de scie, riche en harmoniques.
 
@@ -269,8 +288,25 @@ L'*accent* raccourcit la décroissance et charge un second condensateur, C2. Ent
 Le filtre et l'enveloppe ont ensuite été reliés et simulés ensemble sur une ligne de basse complète, puis comparés au synthétiseur jouable.
 #fig("comparaison.svg", [Les circuits simulés et le synthétiseur jouable sur la même ligne de basse. L'écart reste d'environ 1 dB par bande d'octave, de 63 Hz à 8 kHz.])
 
+= Amplificateur commandé et distorsion
+== Principe
+L'amplificateur commandé en tension (VCA) donne son volume à chaque note. Il utilise un LM13700, un amplificateur dont le gain est proportionnel à un courant de commande. Le volume voulu est fabriqué à partir de trois signaux : la porte, un condensateur qui se charge lentement (la note baisse un peu tant qu'elle est tenue) et l'accent.
+
+La distorsion vient ensuite : un gain réglable de 1 à 61, puis un écrêtage par une diode d'un côté et deux de l'autre. Cette dissymétrie enrichit le son. Un interrupteur permet de la contourner.
+
+== Résultats
+#fig("vca.svg", [Volume de quatre notes : la courbe voulue et le circuit simulé. Le schéma complet est en annexe E.])
+#tab((1fr, auto), [Performances du VCA.],
+  ..th("Vérification", "Résultat"),
+  [Écart avec le volume voulu], [au plus 3 % (valeur efficace)],
+  [Distorsion propre, entrée de 0,3 V puis de 3 V], [0,06 % puis 0,65 %],
+  [Gain de 5 à 45 °C], [3,18 à 3,12],
+  [Gain sur 12 tirages de composants], [3,11 à 3,23],
+  [Bruit, par rapport à 3 V efficaces], [−83 dB])
+*La voix complète.* Les quatre circuits (enveloppe, filtre, VCA, distorsion) ont joué ensemble la ligne de basse. L'écart avec le synthétiseur jouable reste inférieur à 1,7 dB par bande d'octave sans distorsion, et à 2,3 dB avec 34 % de distorsion.
+
 = Synthétiseur jouable et mixage
-Le synthétiseur jouable (« rack ») fonctionne en direct dans un navigateur. Il réunit un arpégiateur, une basse acid et une batterie, avec quatre styles, des gammes et des progressions d'accords. *Il ne simule pas les circuits en direct* : il utilise des équations rapides, réglées pour reproduire les circuits simulés.
+Le synthétiseur jouable (« rack ») fonctionne en direct dans un navigateur. Il réunit un arpégiateur, une basse acid, une nappe et une batterie, avec quatre styles, des gammes et des progressions d'accords. Chaque instrument mélodique possède un oscillateur lent (LFO) qui fait varier son volume, son filtre ou sa hauteur. *Il ne simule pas les circuits en direct* : il utilise des équations rapides, réglées pour reproduire les circuits simulés.
 
 Le mixage a été fait à partir de mesures. Chaque instrument a été enregistré seul, puis analysé : niveau sonore (norme ITU-R BS.1770), crêtes, équilibre des fréquences et largeur stéréo.
 
@@ -281,7 +317,14 @@ Le mixage a été fait à partir de mesures. Chaque instrument a été enregistr
   [Niveau dans l'octave de 2 kHz], [−40 dB], [−29 dB],
   [Facteur de crête (dynamique)], [10,5 dB], [13,8 dB],
   [Image stéréo], [mono], [côtés 22 dB sous le centre])
-Les actions principales ont été de refaire les sons de batterie, d'ouvrir les filtres entre 2 et 8 kHz, de couper les graves inutiles, et de baisser brièvement la basse à chaque coup de grosse caisse. Ces mesures décrivent l'équilibre du son. Le choix final reste une affaire d'écoute.
+Les actions principales ont été de refaire les sons de batterie, d'ouvrir les filtres entre 2 et 8 kHz, de couper les graves inutiles, et de baisser brièvement la basse à chaque coup de grosse caisse. Ces mesures décrivent l'équilibre du son. Le choix final reste une affaire d'écoute. Les mesures du tableau datent d'avant l'ajout de la nappe : avec elle, les quatre styles se situent entre −13,8 et −15,0 LUFS.
+
+== Nappe : une source, six notes
+La nappe joue des accords tenus. Lui donner une PLL par note coûterait trop cher. Toutes ses notes viennent donc d'une seule source à 2,4 GHz, divisée par des nombres entiers :
+$ f_"note" = "2,4 GHz" / (600 times n) $
+La division par 600 existe déjà dans l'ADF4153, qui peut envoyer ce signal de 4 MHz sur une de ses broches. L'erreur de hauteur reste inférieure à 0,5 centième de demi-ton jusqu'à 2 kHz.
+#fig("pad.svg", [Architecture de la nappe. Le microcontrôleur calcule les mouvements lents ; le volume et le filtre restent analogiques.])
+Un seul réglage doit agir sur six notes à la fois. Les enveloppes sont donc calculées par le microcontrôleur, comme dans le Juno-106 de Roland, puis lissées et envoyées à six VCA. Ce premier bloc est simulé : son volume suit celui du synthétiseur jouable à 0,15 % près pour les sons lents et à 0,9 % près pour un son bref. Une différence demeure : le synthétiseur jouable laisse s'éteindre jusqu'à 14 notes à la fois, alors que le circuit n'en a que six. Aux changements d'accord, une note longue peut donc être coupée plus tôt. *Le générateur de notes et le passage d'un accord complet dans le filtre restent à concevoir.*
 
 = Méthode et erreurs corrigées
 Chaque circuit a suivi les mêmes étapes :
@@ -289,7 +332,7 @@ Chaque circuit a suivi les mêmes étapes :
 + simulation par un script Python qui pilote ngspice ;
 + essais avec des composants imparfaits, et en température pour l'oscillateur, le filtre et l'enveloppe ;
 + schéma sous Qucs-S et comparaison avec le script ;
-+ report du comportement du filtre et de l'enveloppe dans le synthétiseur jouable.
++ report du comportement des circuits dans le synthétiseur jouable.
 
 La simulation a révélé des erreurs qui auraient coûté cher sur un vrai circuit :
 #tab((1.25fr, 1fr), [Erreurs trouvées et corrections.],
@@ -298,6 +341,8 @@ La simulation a révélé des erreurs qui auraient coûté cher sur un vrai circ
   [La fréquence de l'oscillateur change de 100 MHz selon la précision du calcul], [Tolérance de calcul réduite à $10^(-4)$],
   [La contre-réaction du filtre était inversée : il oscillait à 26 Hz], [Entrées de l'amplificateur échangées],
   [En SPICE, « 1M » signifie 1 mΩ et non 1 MΩ : courant 80 fois trop fort], [Valeur écrite « 1000k »],
+  [Avec une seule cellule tampon, les notes graves s'accrochent à la référence et disparaissent], [Deux cellules en cascade],
+  [Ralentir la PLL pour faire glisser une note lui ferait perdre son verrouillage], [Rapport de division réécrit toutes les 50 µs],
   [Une enveloppe de 10 V serait trop proche de la limite d'un TL074 en ±12 V], [Enveloppe ramenée à 8 V])
 
 = Limites et réalisation
@@ -305,26 +350,32 @@ Ce travail reste une étude par simulation. Les limites connues sont les suivant
 - le condensateur C7 de l'amplificateur ne vaut que 0,2 pF. Les pistes d'un vrai circuit peuvent en ajouter autant : l'adaptation de sortie devra être reprise en tenant compte du circuit imprimé ;
 - le bruit de phase et l'effet du circuit imprimé n'ont pas été simulés ;
 - la dérive en température de l'oscillateur ne tient pas compte de celle de la varicap ;
-- la PLL, le mélangeur et le diviseur sont idéaux ;
+- le mélangeur et le diviseur sont idéaux, et l'isolation de 25 dB du mélangeur est une hypothèse ;
 - le modèle des amplificateurs opérationnels est simplifié et ne contient pas leur bruit propre ;
-- la comparaison sonore utilise la courbe de volume du synthétiseur jouable, car le VCA n'est pas encore conçu.
+- le modèle du LM13700 a été écrit d'après sa fiche technique et vérifié sur deux valeurs seulement ;
+- la nappe n'est conçue qu'en partie.
 
 La réalisation peut se faire en trois temps :
-+ *partie audio* : filtre et enveloppe sur plaque d'essai, avec un microcontrôleur comme source provisoire ;
++ *partie audio* : enveloppe, filtre et VCA sur plaque d'essai, avec un microcontrôleur comme source provisoire ;
 + *partie micro-onde* : l'amplificateur d'abord, sur circuit imprimé, pour comparer les paramètres S mesurés et simulés, puis l'oscillateur ;
-+ *assemblage* : PLL, mélangeur et diviseur, avec un blindage entre les deux sources à 2,4 GHz, car elles sont très proches en fréquence et peuvent se perturber.
++ *assemblage* : PLL, mélangeur et diviseur, avec un blindage entre les sources à 2,4 GHz, car elles sont très proches en fréquence et peuvent s'accrocher.
 
 = Conclusion
 Ce projet montre comment les notions du module mènent à un système complet. Le même transistor BFP420 devient un amplificateur stable de 13,9 dB ou un oscillateur accordable autour de 2,4 GHz. L'atténuateur et l'amplificateur divisent par près de 50 l'influence de la charge sur la fréquence, ce qui est nécessaire pour que les notes restent justes.
 
-Le filtre et l'enveloppe, conçus avec des composants courants, reproduisent le son du synthétiseur jouable à environ 1 dB près par octave. Il reste à concevoir le VCA et la distorsion, puis à passer de la simulation à la mesure.
+L'étude a aussi montré pourquoi $S_12$ est essentiel : sans une isolation suffisante, les notes graves disparaissent.
+
+La voix complète, conçue avec des composants courants, reproduit le son du synthétiseur jouable à moins de 1,7 dB près par octave, et 2,3 dB avec la distorsion. Il reste à terminer la nappe, puis à passer de la simulation à la mesure.
 
 #heading(numbering: none)[Références]
 #[#set text(size: 9.2pt)
 + Notes de cours du module _Circuits micro-ondes_, ENSA de Fès.
 + Infineon Technologies, _BFP420_, fiche technique et modèle SPICE.
 + Skyworks Solutions, _SMV1231_, fiche technique des diodes varicap de la série SMV123x.
-+ Texas Instruments, _TL074_, fiche technique.
++ Analog Devices, _ADF4153_, fiche technique, révision G.
++ Texas Instruments, _TL074_ et _LM13700_, fiches techniques.
++ T. Flowers, _The Design of the Roland Juno oscillators_, #link("https://blog.thea.codes/the-design-of-the-juno-dco/")[blog.thea.codes].
++ _KR-106 User's Guide_ (enveloppes logicielles du Juno-106), #link("https://kayrock.org/kr106/guide.html")[kayrock.org].
 + Qucs-S, version 26.2.99, et ngspice, logiciels libres de simulation de circuits.
 + VCV Rack, _Voltage Standards_, #link("https://vcvrack.com/manual/VoltageStandards")[vcvrack.com/manual/VoltageStandards].
 + UIT-R, recommandation BS.1770, mesure du niveau sonore des programmes audio.]
@@ -343,3 +394,10 @@ Alimentation de 3 V. RL1, RL4 et RL5 représentent les pertes des inductances (f
 #annexe("C", "Schéma du module d'enveloppe et d'accent")
 #align(center, image("svg/schema_env.svg", height: 13.9cm))
 Les valeurs entre accolades dépendent des réglages donnés en haut à droite (attack, decay, envamt, accent, res).
+#pagebreak()
+#annexe("D", "Schéma de la boucle à verrouillage de phase")
+#align(center, image("svg/schema_pll.svg", width: 92%))
+Modèle moyen de la boucle : le filtre de boucle a ses vraies valeurs, les autres blocs sont représentés par leur gain.
+#pagebreak()
+#annexe("E", "Schéma du VCA et de la distorsion")
+#align(center, image("svg/schema_vca.svg", width: 100%))

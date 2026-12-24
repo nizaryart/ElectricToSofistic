@@ -1,0 +1,15 @@
+// Checks the pad engine outside the browser: levels, silence after release, common notes, extreme knobs, CPU. Run: node sound/test_pad.mjs
+import fs from 'node:fs'; const src = ['./voice.js', './pad.js'].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join(''); let K; const G = { t: 0 }, SR = 48000;
+new Function('AudioWorkletProcessor', 'registerProcessor', 'G', src.replaceAll('currentTime', 'G.t').replaceAll('sampleRate', SR))(class { constructor() { this.port = { postMessage() {} }; } }, (n, k) => K = k, G);
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+export function play(p, ev, sec) { const v = new K(); Object.assign(v.p, p); for (const k in v.s) v.s[k] = k === 'cut' ? Math.log2(v.p.cut) : v.p[k]; v.q.push(...ev); G.t = 0; const N = Math.ceil(sec * SR / 128), L = new Float32Array(N * 128), R = new Float32Array(N * 128), t0 = performance.now(); let vmax = 0;
+  for (let b = 0; b < N; b++) { v.process(0, [[L.subarray(b * 128, b * 128 + 128), R.subarray(b * 128, b * 128 + 128)]]); G.t += 128 / SR; vmax = Math.max(vmax, v.v.filter(x => x.on).length); } return { L, R, v, vmax, cpu: (performance.now() - t0) / 10 / sec }; }
+const rms = (x, a, b) => { let s = 0; for (let i = a * SR | 0; i < b * SR; i++) s += x[i] ** 2; return Math.sqrt(s / (b - a) / SR); }, pk = x => x.reduce((a, b) => Math.max(a, Math.abs(b)), 0), dB = x => (20 * Math.log10(x + 1e-12)).toFixed(1);
+if (process.argv[1].endsWith('test_pad.mjs')) {
+  const Am7 = [57, 60, 64, 67].map(hz), F7 = [57, 60, 64, 65].map(hz), ev = [{ t: 0, f: Am7, trig: 1 }, { t: 2, f: F7, trig: 1 }, { t: 4, f: [] }];
+  let r = play({}, ev, 14); console.log('default: held', dB(rms(r.L, 1, 2)), 'dB rms, peak', dB(pk(r.L)), '; 10 s after release', dB(rms(r.L, 13, 14)), '; most notes', r.vmax, '(3 of 4 are common: 5 expected); CPU', r.cpu.toFixed(1), '%');
+  r = play({ r: 8, glide: 1 }, Array.from({ length: 16 }, (_, i) => ({ t: i * .4, f: [48 + i, 55 + i, 60 + i, 64 + i, 67 + i].map(hz), trig: 1, hard: 1 })), 8); console.log('fast chords, 8 s release: most notes', r.vmax, 'peak', dB(pk(r.L)), 'CPU', r.cpu.toFixed(1), '%');
+  for (const [n, p] of Object.entries({ 'everything at maximum': { wave: 1, det: 50, sub: 1, air: 1, res: 1, drive: 1, fenv: 5, cut: 8000, lcut: 3, lpit: 50, lpw: 1, rate: 8, ens: 1, ensr: 1, drift: 1 }, 'whistling, low cutoff': { res: 1, cut: 60, fenv: 0 }, 'square': { wave: 1, lpw: 0 } })) { r = play(p, ev, 5); console.log(n + ': held', dB(rms(r.L, 1, 2)), 'peak', dB(pk(r.L)), Number.isFinite(rms(r.L, 0, 5)) ? 'ok' : 'NOT A NUMBER'); }
+  // pitch: one oscillator pair without movement, measured with the zero crossings of the filtered wave
+  r = play({ det: 0, drift: 0, ens: 0, lcut: 0, lpw: 0, sub: 0, cut: 200, fenv: 0, res: 0, a: .01, wave: 0 }, [{ t: 0, f: [440], trig: 1 }], 3); let c = [], x = r.L; for (let i = SR; i < 3 * SR - 1; i++) if (x[i] < 0 && x[i + 1] >= 0) c.push(i - x[i] / (x[i + 1] - x[i])); console.log('A4 measured', ((c.length - 1) / (c.at(-1) - c[0]) * SR).toFixed(3), 'Hz');
+}
