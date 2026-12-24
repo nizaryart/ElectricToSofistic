@@ -14,12 +14,13 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 | Rack (`rack.html`) | Lead, bass, pad, drums, mixer. New today: pad, Chord and Notes rows, "Same chords as the others", LFO (tremolo, wobble, vibrato), arpeggio rate. Tested in Chrome, no errors |
 | Report | 22 pages, up to date, PDF also in Windows Downloads |
 | Built for real | Nothing yet |
-| Git | Nizar committed and pushed everything himself on 2026-12-24 (commit 225f758, in sync). He wants to **run the Git commands himself**: give him the commands, do not commit or push. Newer changes: the arpeggio rate knob |
+| Git | Nizar commits and pushes **himself**: give him the commands, do not commit or push. On 2026-12-24 everything up to the arpeggio rate knob was pushed. Check with `git status -sb` |
 
-**When Nizar says "continue":**
-Start step 2 with **6 voices** (told to Nizar on 2026-12-24, no objection so far; the rack stays unchanged).
+**When Nizar says "continue": wait for what he tells you to do** (his words: "we continue on what i tell you"). If he gives no subject, propose pad step 2 with **6 voices** (told to him, no objection so far; the rack stays unchanged).
 
-**NEXT: pad step 2, the note generator.** What to do:
+**Last things done (2026-12-24, night):** arpeggio rate knob with note marks and Lock; pad research (the ADF4153 gives the 4 MHz clock, 6 voices); report brought up to date (22 pages). The arpeggio rate and the LFO are in the rack and in the notes, not yet in detail in the report.
+
+**Proposed next step: pad step 2, the note generator.** What to do:
 - Model the FPGA logic at 4 MHz: for each of the 6 notes, two saws (counters that restart after n clocks, detuned by another n), pulse with variable width, sub one octave down, mix, 1-bit output (sigma-delta), RC filter, then the VCA of step 1 (`pad/padvca.py`, input about +/-1.65 V).
 - Compare the spectrum with the rack's oscillators (`sound/pad.js`), check noise, tuning of all notes, detune, vibrato (n rewritten by the microcontroller), and complete silence of a finished note.
 - Then change `PCK` in `rack.html` from 2.4e9/256 to 2.4e9/600 and the texts "2.4 GHz / 256" (header line and help sentence of the pad). Run `bash tools/rack_test.sh shot`.

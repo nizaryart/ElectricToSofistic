@@ -93,7 +93,7 @@ The accent does two things: it shortens the decay (150 k in parallel), and it ch
 **A choice corrected by research.** The first divider chip (uPB1507) is obsolete: check the availability of each part before the build.
 
 ## Arpeggio rate
-The lead can play 4 to 32 notes per bar (triplets included) while the tempo and the other instruments stay the same. In the real build this is only a program in the microcontroller.
+The lead can play 2 to 32 notes per bar while the other instruments stay the same. One knob carries the note values as marks: free between them, or locked on them (then exactly on the beat, 0.000 ms of error). In the real build this is only a program in the microcontroller.
 
 ## LFO
 **Role.** A slow wave that moves the volume (tremolo), the filter (wobble) or the pitch (vibrato), with its own speed or tied to the bar. On the lead and the bass, the vibrato would be made at 2.4 GHz by the PLL.
