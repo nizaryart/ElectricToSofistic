@@ -24,8 +24,12 @@ document.querySelector('[data-m=pad]').click();await W(1200);PT.muted=lev(A.pad)
 }else if('PART'==='rate'){
 const rec={lead:[],bass:[]};for(const k in rec){const po=voice[k].node.port,f=po.postMessage.bind(po);po.postMessage=m=>{if(m.n)rec[k].push({...m.n,b:bar,s:step});f(m)}}
 const RT={};style('acid');ui.bpm(180);ui.swing(.3);for(const k of['lead','bass'])pat[k]=pat[k].map(()=>1);pat.lead[0]=2;pat.leadSl.fill(0);
-const bars=60/180*4;for(const v of[16,4,8,12,24,32]){stop();await W(150);rec.lead=[];rec.bass=[];ui.leadRate(v);await start();await W(2750);const B=rec.bass.map(e=>e.t),t0=B[0],L=rec.lead.map(e=>e.t-t0).filter(t=>t<2*bars-1e-4),off=v%3?Math.max(...L.filter((t,i)=>v<=16||i%2===0).map(t=>Math.min(...B.map(b=>Math.abs(b-t0-t))))):Math.max(...L.map((t,i)=>Math.abs(t-i*bars/v)));
+const bars=60/180*4;for(const v of[16,2,6,12,24,32]){stop();await W(150);rec.lead=[];rec.bass=[];ui.leadRate(v);await start();await W(2750);const B=rec.bass.map(e=>e.t),t0=B[0],L=rec.lead.map(e=>e.t-t0).filter(t=>t<2*bars-1e-4),off=v%3&&v>2?Math.max(...L.filter((t,i)=>v<=16||i%2===0).map(t=>Math.min(...B.map(b=>Math.abs(b-t0-t))))):Math.max(...L.map((t,i)=>Math.abs(t-i*bars/v)));
  RT[v+' per bar']=L.length+' notes in 2 bars, largest timing error '+(off*1000).toFixed(3)+' ms, shortest gap '+(Math.min(...L.slice(1).map((t,i)=>t-L[i]))*1000).toFixed(1)+' ms, bass '+B.filter(t=>t-t0<2*bars-1e-4).length+', accents at '+rec.lead.slice(0,L.length).map((e,i)=>e.acc?i:-1).filter(i=>i>=0).join(' ')+', lit '+cells.lead.filter(b=>b.classList.contains('now')).length+'+'+cells.bass.filter(b=>b.classList.contains('now')).length}
+const spd=()=>{const t=rec.lead.slice(-9).map(e=>e.t);return((t.length-1)/(t.at(-1)-t[0])).toFixed(3)},kn=()=>$('k_leadRate').parentElement.querySelector('output').textContent+', '+$('lock_lead').textContent;
+const kb=$('k_leadRate'),mv=v=>{kb.value=v;kb.oninput()};ui.leadRate(16);await W(300);const k0=kb.value;$('lock_lead').click();RT['lock off: knob does not move']=(k0===kb.value)+', '+kn();rec.lead=[];await W(1200);RT['  measured (12)']=spd();
+mv(700);await W(1300);RT['between 1/8T and 1/16']=spd()+' | '+kn();ui.bpm(90);await W(1300);RT['tempo halved']=spd()+' | '+kn();const seen=[];for(let v=0;v<=1000;v+=20){mv(v);seen.push(P.leadRate)}RT['free: different values while sliding']=new Set(seen).size;
+mv(700);$('lock_lead').click();RT['lock on: goes to the nearest mark']=kn();const s2=[];for(let v=0;v<=1000;v+=20){mv(v);s2.push(P.leadRate)}RT['locked: values while sliding']=[...new Set(s2)].join(' ');$('keys_lead');document.querySelectorAll('.marks button')[3].click();RT['click on the mark 1/8']=kn();$('lock_lead').click();mv(620);
 RT.sound=lev(A.lead);R.rate=RT;
 }else if('PART'==='lfo'){
 style('wave');for(const k in cells)if(!/pad/.test(k)){pat[k]=pat[k].map(()=>0)}stop();await W(300);await start();ui.padEns(0);ui.padHall(0);ui.padRev(0);ui.padDuck(0);await W(2500);
@@ -53,7 +57,7 @@ const p=document.createElement('pre');p.id='res';p.textContent=JSON.stringify({E
 t=t.replace('PART',sys.argv[2]).replace('8731',sys.argv[3])
 open(sys.argv[1],'w').write(h.replace('<script>',a+'<script>',1).replace('</body>',t+'</body>'))
 E
-H=32000; [ $PART = lfo ] && H=21000; [ $PART = rate ] && H=22000
+H=32000; [ $PART = lfo ] && H=21000; [ $PART = rate ] && H=27000
 sed "s/6000)/$H)/;s/8731/$PORT/" $TOOLS/hold_server.mjs > $S/srv$PART.mjs; node $S/srv$PART.mjs $S/rt$PART.html & PID=$!; sleep 1; cd $T
 C="/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"; W='C:\Users\pc\AppData\Local\Temp\synthtest'$PART; U="file://wsl.localhost/kali-linux$S/rt$PART.html"
 F="--headless=new --disable-gpu --mute-audio --disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks,BlockInsecurePrivateNetworkRequests --autoplay-policy=no-user-gesture-required"

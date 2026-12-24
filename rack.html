@@ -15,6 +15,9 @@ h2{font-size:15px;margin:0;display:flex;align-items:center;gap:8px}
 h2 i{width:12px;height:12px;border-radius:3px;background:var(--c)}
 section{--c:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:12px;min-width:0}
 .lead{--c:var(--lead)}.bass{--c:var(--bass)}.drum{--c:var(--drum)}.pad{--c:var(--pad)}
+.lockcell{grid-column:span 3;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.lockcell>div{min-width:0}
+.marks{position:relative;height:22px}.marks button{position:absolute;top:0;transform:translateX(-50%);border:0;background:none;padding:6px 2px 0;font-size:10.5px;line-height:1.3;color:var(--mut);white-space:nowrap}.marks button::before{content:'';position:absolute;top:0;left:50%;width:1px;height:5px;background:var(--mut)}.marks button[aria-pressed=true]{color:var(--c);font-weight:700}
+@media(max-width:520px){.lockcell{grid-column:1/-1}}
 .link{font-size:12.5px}.link[aria-pressed=true]{border:2px solid var(--c);padding:5px 9px;font-weight:600}.rows[hidden]{display:none}
 .keys{display:grid;grid-template-columns:128px repeat(8,minmax(0,1fr));gap:5px;align-items:center}.keys button{padding:6px 2px}.keys button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--card);font-weight:600}.keys button.cur{box-shadow:inset 0 0 0 2px var(--c)}
 @media(max-width:760px){.keys{grid-template-columns:repeat(4,1fr)}.keys .name{grid-column:1/-1}}
@@ -345,11 +348,22 @@ choice('global','root','Key',NAMES.map((n,i)=>[i,n]),()=>keyNow());
 choice('global','scale','Scale',[['min','Minor'],['maj','Major']],()=>{[...ui.prog.el.options].forEach(o=>o.textContent=PROG[P.scale][o.value][0]);keyNow()});
 choice('global','chord','Chord type',[['auto','Auto, from scale'],['auto7','Auto with 7ths'],['min','Minor'],['maj','Major'],['min7','Minor 7'],['maj7','Major 7'],['dom7','Dominant 7'],['sus4','Sus4'],['dim','Diminished']]);
 choice('global','prog','Chords, one per bar',Object.entries(PROG.min).map(([k,v])=>[k,v[0]]));
-knob('global','bpm','Tempo',60,180,v=>Math.round(v)+' BPM');
+knob('global','bpm','Tempo',60,180,v=>{ui.leadShow&&setTimeout(ui.leadShow);return Math.round(v)+' BPM'});
 knob('global','swing','Swing',0,.5,pc);
 knob('global','warm','Warmth (output stage)',0,1,pc);
 choice('kLead','pat','Pattern',[['up','Up'],['down','Down'],['updown','Up and down'],['random','Random']]);
-choice('kLead','leadRate','Arpeggio rate',[[4,'1/4'],[8,'1/8'],[12,'1/8 triplet'],[16,'1/16'],[24,'1/16 triplet'],[32,'1/32']]);
+// Arpeggio rate: one knob with the note values marked on it (P.leadRate = notes per bar). Lock off: it moves freely between the marks. Lock on: only the marks
+const NOTES=[[2,'1/2'],[4,'1/4'],[6,'1/4T'],[8,'1/8'],[12,'1/8T'],[16,'1/16'],[24,'1/16T'],[32,'1/32']];
+{const d=document.createElement('div'),l=document.createElement('label'),k=document.createElement('input'),b=document.createElement('button'),m=document.createElement('div');d.className='lockcell';m.className='marks';
+  l.innerHTML='<span>Arpeggio rate<output></output></span>';k.type='range';k.id='k_leadRate';k.min=0;k.max=1000;l.append(k);b.id='lock_lead';b.className='link';const w=document.createElement('div');w.append(l,m);d.append(w,b);$('kLead').append(d);
+  const pos=R=>Math.log2(R/2)/4,near=x=>NOTES.reduce((a,n)=>Math.abs(Math.log(n[0]/x))<Math.abs(Math.log(a[0]/x))?n:a)[0],on=()=>NOTES.find(n=>Math.abs(n[0]/P.leadRate-1)<.004);
+  const show=()=>{k.value=1000*pos(P.leadRate);const o=on();l.querySelector('output').textContent=(o?o[1]+'  =  ':'')+(P.leadRate*(P.bpm||120)/240).toFixed(1)+' notes per second';[...m.children].forEach((e,i)=>e.setAttribute('aria-pressed',o===NOTES[i]));
+    b.textContent=P.leadLock?'Lock: on':'Lock: off';b.setAttribute('aria-pressed',!!P.leadLock)};
+  ui.leadRate=v=>{P.leadRate=P.leadLock?near(+v):Math.min(32,Math.max(2,+v));show()};ui.leadLock=v=>{P.leadLock=+v;ui.leadRate(P.leadRate)};ui.leadShow=show;
+  k.oninput=()=>ui.leadRate(2*16**(k.value/1000));
+  k.onkeydown=e=>{const q=/Right|Up/.test(e.key)?1:/Left|Down/.test(e.key)?-1:0;if(q&&P.leadLock&&/^Arrow/.test(e.key)){e.preventDefault();ui.leadRate(NOTES[Math.min(7,Math.max(0,NOTES.findIndex(n=>n[0]===P.leadRate)+q))][0])}};
+  for(const[R,t]of NOTES){const e=document.createElement('button');e.textContent=t;e.style.left='calc(8px + '+pos(R)+' * (100% - 16px))';e.onclick=()=>ui.leadRate(R);m.append(e)}
+  b.onclick=()=>ui.leadLock(P.leadLock?0:1);P.leadRate=16;ui.leadLock(1)}
 choice('kLead','oct','Octave',[[3,3],[4,4]]);choice('kLead','range','Range',[[1,'1 octave'],[2,'2 octaves']]);
 knob('kLead','leadGate','Note length',.1,1,pc);
 choice('kBass','bassOct','Octave',[[1,1],[2,2]]);knob('kBass','bassGate','Note length',.1,1,pc);
@@ -426,7 +440,7 @@ row($('stPad'),'pad','Steps',TXT.pad,v=>['',' acc',' on'][v]);
 for(const[k,t]of[['kick','Kick'],['snare','Snare'],['clap','Clap'],['hat','Hi-hat']])row($('stDrum'),k,t,TXT.drum,std,true);
 const X=s=>[...s].map(Number);
 const LF=k=>({[k+'LSync']:'free',[k+'LShape']:0,[k+'LVol']:0,...(k==='pad'?{}:{[k+'LRate']:5,[k+'LCut']:0,[k+'LPit']:0})});
-const LEAD={...LF('lead'),leadRate:16,scale:'min',chord:'auto',leadWave:0,leadOsc2:.8,leadDet:9,leadAtk:.002,leadAcc:.5,leadSlide:.06,leadDist:0,leadTone:.5,leadAna:.35},BASS={...LF('bass'),bassOct:1,bassWave:0,bassSub:0,bassAtk:.002,bassAcc:.6,bassSlide:.06,bassDist:0,bassTone:.5,bassAna:.25};
+const LEAD={...LF('lead'),leadRate:16,leadLock:1,scale:'min',chord:'auto',leadWave:0,leadOsc2:.8,leadDet:9,leadAtk:.002,leadAcc:.5,leadSlide:.06,leadDist:0,leadTone:.5,leadAna:.35},BASS={...LF('bass'),bassOct:1,bassWave:0,bassSub:0,bassAtk:.002,bassAcc:.6,bassSlide:.06,bassDist:0,bassTone:.5,bassAna:.25};
 // starting mix, then each style adjusts it
 const MIX={glue:.4,revT:.5,out:0,
  kickLev:-3,kickLc:28,kickLo:0,kickMi:-4,kickHi:5,kickPan:0,kickRev:0,        snareLev:-4,snareLc:140,snareLo:0,snareMi:0,snareHi:2,snarePan:-.05,snareRev:.3,
@@ -537,15 +551,17 @@ function padStep(ch,t){       // play, hold or fade; a chord changed by hand whi
   if(s===2&&!v.last)return null;const N=padNotes(ch),id=N.map(x=>x.m).join();if(s===2&&id===v.last)return null;
   v.last=id;v.node.port.postMessage({n:{t,f:N.map(x=>x.f),trig:s===1?1:0}});return N.map(x=>nn(x.m)).join(' ')+'  ←  2.4 GHz / 256 / '+N.map(x=>x.n).join(', ');
 }
-// The lead has its own speed: R notes per bar, on the beat of the others. It reads its 16 steps at that speed (triplets restart at each bar).
-// 1/16 and 1/32 follow the swing; triplets stay even.
+// The lead has its own speed. Locked: R notes per bar, on the beat of the others (1/16 and 1/32 follow the swing, triplets stay even and restart
+// the 16 steps at each bar). Free: any value between, one step after the other, not tied to the beat; turning the knob acts on the very next note.
+let arpT=-1,arpI=-1;      // time and step of the last lead step
+function leadStep(t,D,i,p,n,ch){
+  const v=pat.lead[i],ev=[];arpT=t;arpI=i;if(v)ev.push(note('lead',arp(ch),t,D,v===2,P.leadGate,!!(pat.leadSl[i]&&pat.lead[p]),!!(pat.leadSl[n]&&pat.lead[n])));
+  queue.push({t,lead:i,ev});
+}
 function leadSteps(t,dur,s16,ch){
-  const R=+P.leadRate,tri=R%16&&R%4===0&&R%3===0,at=k=>tri?((k+R)%R)%16:((bar*R+k)%16+16)%16,D=R===16?dur:R===32?dur/2:s16*16/R,pair=step%2?t-s16*(1+P.swing):t;
-  for(let k=Math.ceil(step*R/16-1e-6);k<(step+1)*R/16-1e-6;k++){
-    const x=k*16/R-step,tk=tri?pair+(x+step%2)*s16:t+x*dur,i=at(k),v=pat.lead[i],ev=[];
-    if(v)ev.push(note('lead',arp(ch),tk,D,v===2,P.leadGate,!!(pat.leadSl[i]&&pat.lead[at(k-1)]),!!(pat.leadSl[at(k+1)]&&pat.lead[at(k+1)])));
-    queue.push({t:tk,lead:i,ev});
-  }
+  if(!P.leadLock){const D=240/P.bpm/P.leadRate;for(let x;(x=Math.max(t,arpT+D))<t+dur-1e-6;){const i=(arpI+1)%16;leadStep(x,D,i,(i+15)%16,(i+1)%16,ch)}return}
+  const R=P.leadRate,tri=R%3===0,at=k=>tri?((k+R)%R)%16:((bar*R+k)%16+16)%16,D=R===16?dur:R===32?dur/2:s16*16/R,pair=step%2?t-s16*(1+P.swing):t;
+  for(let k=Math.ceil(step*R/16-1e-6);k<(step+1)*R/16-1e-6;k++){const x=k*16/R-step;leadStep(tri?pair+(x+step%2)*s16:t+x*dur,D,at(k),at(k-1),at(k+1),ch)}
 }
 function schedule(){
   if(next<ctx.currentTime-.03)next=ctx.currentTime+.05;   // after a freeze, carry on instead of playing the missed steps all at once
@@ -561,7 +577,7 @@ function schedule(){
     next+=dur;if(++step===16){step=0;bar++}
   }
 }
-async function start(){await init();if(timer)return;ctx.resume();step=bar=idx=0;queue=[];hist={lead:[],bass:[]};next=ctx.currentTime+.1;timer=setInterval(schedule,25);schedule();$('play').textContent='Stop'}
+async function start(){await init();if(timer)return;ctx.resume();step=bar=idx=0;arpT=arpI=-1;queue=[];hist={lead:[],bass:[]};next=ctx.currentTime+.1;timer=setInterval(schedule,25);schedule();$('play').textContent='Stop'}
 function stop(){clearInterval(timer);timer=null;if(voice.pad)voice.pad.last='';for(const k in voice)voice[k].node.port.postMessage({stop:1});
   Object.values(cells).flat().forEach(b=>b.classList.remove('now'));$('play').textContent='Play'}
 $('play').onclick=()=>timer?stop():start();

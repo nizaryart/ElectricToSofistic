@@ -14,11 +14,10 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 | Rack (`rack.html`) | Lead, bass, pad, drums, mixer. New today: pad, Chord and Notes rows, "Same chords as the others", LFO (tremolo, wobble, vibrato), arpeggio rate. Tested in Chrome, no errors |
 | Report | 22 pages, up to date, PDF also in Windows Downloads |
 | Built for real | Nothing yet |
-| Git | **Everything after commit 8e4ce0f exists only on the PC.** Asked several times, no answer yet: commit and push only when Nizar says yes |
+| Git | Nizar committed and pushed everything himself on 2026-12-24 (commit 225f758, in sync). He wants to **run the Git commands himself**: give him the commands, do not commit or push. Newer changes: the arpeggio rate knob |
 
-**When Nizar says "continue": two answers are waiting**
-1. Is he OK with **6 voices** for the real pad (rack unchanged)? If yes, start step 2.
-2. May I commit and push to his private repository?
+**When Nizar says "continue":**
+Start step 2 with **6 voices** (told to Nizar on 2026-12-24, no objection so far; the rack stays unchanged).
 
 **NEXT: pad step 2, the note generator.** What to do:
 - Model the FPGA logic at 4 MHz: for each of the 6 notes, two saws (counters that restart after n clocks, detuned by another n), pulse with variable width, sub one octave down, mix, 1-bit output (sigma-delta), RC filter, then the VCA of step 1 (`pad/padvca.py`, input about +/-1.65 V).
@@ -161,8 +160,12 @@ Fixed 2.4 GHz source -> / 600 inside its own PLL chip -> 4 MHz -> note generator
 **Sources:** [thea.codes, Juno oscillators](https://blog.thea.codes/the-design-of-the-juno-dco/), [KR-106 guide](https://kayrock.org/kr106/guide.html), [pico-dco](https://github.com/polykit/pico-dco), [uPB1507 at DigiKey](https://www.digikey.com/en/products/detail/cel/UPB1507GV-E1/262756), [HMC363](https://www.analog.com/en/products/hmc363s8g.html), [V3207](https://www.coolaudio.com/docs/COOLAUDIO_V3207_DATASHEET.pdf). Not found: how a real Juno-106 treats a fading note when it needs its voice.
 
 ## Arpeggio rate (2026-12-24)
-**This is the effect Nizar was trying to remember:** the speed of the arpeggio, not the tempo. Menu "Arpeggio rate" in the lead: 1/4, 1/8, 1/8 triplet, 1/16 (start value, the old behaviour), 1/16 triplet, 1/32. The lead reads its 16 steps, accents and slides at that speed; bass, pad and drums do not change. Triplets restart the steps at each bar; 1/16 and 1/32 follow the swing.
-Checked in Chrome at 180 BPM with 30 % swing: right number of notes for each rate, timing error 0.000 ms, bass unchanged (`rack_test.sh`, part rate). Real build: only the microcontroller's program. At 1/32 and 128 BPM a note lasts 59 ms, the PLL needs about 0.1 ms.
+**This is the effect Nizar was trying to remember:** the speed of the arpeggio, not the tempo. Made the way he asked: **one knob with the note values marked on it** (1/2, 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32; T = triplet) and a **Lock** button.
+- Lock on (start, at 1/16, the old behaviour): the knob only stops on the marks, and the notes stay exactly on the beat. The lead reads its 16 steps, accents and slides at that speed; triplets restart the steps at each bar; 1/16 and 1/32 follow the swing.
+- Lock off: the knob glides between the marks, the marks stay visible, and the notes are not tied to the beat. The readout gives the notes per second. The knob keeps its place when the tempo changes, so the speed follows the tempo.
+- A click on a mark goes to it. Switching the lock on goes to the nearest mark. Bass, pad and drums never change.
+
+Checked in Chrome at 180 BPM with 30 % swing: right number of notes, timing error 0.000 ms when locked, 12.000 per second measured for 12 when free (`rack_test.sh`, part rate). Real build: only the microcontroller's program. At 1/32 and 128 BPM a note lasts 59 ms, the PLL needs about 0.1 ms.
 
 ## LFO, one for each of lead, bass and pad (2026-12-24)
 Added while we were looking for the name of the arpeggio rate; Nizar keeps it. He chose **tremolo** (sound on/off, with its own speed, not the tempo). Knobs: Tremolo (volume), Wobble (filter, up to 4 octaves), Vibrato (pitch, up to 50 cents); the pad also has pulse width. Shapes: sine, triangle, falling saw, square (on/off), random. Rate: free from 0.03 to 20 Hz, or tied to the bar (1 bar to 1/32, triplets). A lamp shows the real wave: the engines now send it to the page about 45 times per second, which is the start of the live visualisations.
