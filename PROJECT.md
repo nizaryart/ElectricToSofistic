@@ -33,9 +33,13 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 4. Study: 5 separate 2.4 GHz sources are needed today; how to go down to 3
 5. Drums or Nizar's own samples; saving patterns, WAV recording, MIDI
 6. Build plan: exact parts (check that each one can be bought), prices, power supply, RF PCB with shielding, tests
-7. Report: add the rest of the pad and the build plan. Then the presentation (strong point for the oral: the isolation problem, S12 and the [T] cascade)
+7. Report, when we get to it: add the rest of the pad, the build plan, and **the two course topics that are still missing (Nizar's decision, 2026-12-24):**
+   - **[Z], [Y] and [h] matrices:** those of the BFP420 at 2.4 GHz, calculated from its [S] matrix (`rf/bfp420_2V_20mA.s2p`), with one use of each if possible (example: Rstab in series adds to [Z])
+   - **Transmission line section:** the amplifier's output matching (or both) redone with a line section and compared with the coil and capacitor version on the Smith chart; it may also replace the tiny C7 of 0.2 pF
 
-**Questions still open for Nizar:** the deadline (the report cover says December 2026)? Really built, or simulation only? What to change in the sound, and which music? Teacher's agreement? Ready-made LFO effects ("trance gate", "dubstep bass"): offered, no answer.
+**Questions still open for Nizar:** the deadline (the report cover says December 2026)? What to change in the sound, and which music? Ready-made LFO effects ("trance gate", "dubstep bass"): offered, no answer.
+
+**Do not bring up again** (Nizar, 2026-12-24): the teacher's agreement, the presentation, building a real circuit for the grade.
 
 **How Nizar likes to work:** talk first when he asks to talk, and do not change anything until he says yes. Short, simple English. Explain what to click. Document after each step.
 
