@@ -1,0 +1,10 @@
+# temporary files
+__pycache__/
+*.pyc
+_*
+*.cir
+*.raw.svg
+rf/s.txt
+# Qucs-S results: large, made again with F2
+*.dat.ngspice
+*.dpl

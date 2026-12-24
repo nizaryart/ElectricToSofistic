@@ -1,0 +1,14 @@
+* One TL074 section, simplified: gain 1e5, 3 MHz, 13 V/us, output limited to about +/-10.5 V. Also works as a switch.
+* Pins: P = + input, O = output, N = - input
+.subckt OPAMP P O N
+B1 0 x I = '6.9m*tanh(V(P,N)/0.69)'
+R1 x 0 10meg
+C1 x 0 530p
+Vh h 0 9.92
+Vl lo 0 -9.92
+Dh x h DCLAMP
+Dl lo x DCLAMP
+E1 y 0 x 0 1
+RO y O 50
+.model DCLAMP D(IS=1e-12 RS=1)
+.ends

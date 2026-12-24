@@ -1,0 +1,11 @@
+* SMV1231 varactor (Skyworks datasheet 200058W), SC-79 package, LS = 0.7 nH
+* C = CJO/(1+V/VJ)^M + CP, written as a charge (its integral) because SPICE diodes limit M to 0.9.
+* 4.7625 pC = CJO*VJ/(M-1)
+.subckt SMV1231 A K
+LS K k1 0.7n
+RS k1 j 2.5
+CP j A 0.44p
+CJ j A Q = '4.7625p*(1 - (max(1+V(j,A)/10.13, 0.5))^(-3.999))'
+D1 A j dj
+.model dj D(IS=1e-14 N=1.1 BV=15)
+.ends

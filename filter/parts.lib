@@ -1,0 +1,16 @@
+* BC547B: same parameters as the BC547BP entry in Qucs-S's Transistors library
+.model BC547 NPN(IS=1.8e-14 NF=0.9955 NR=1.005 IKF=0.14 IKR=0.03 VAF=80 VAR=12.5 ISE=5e-14 NE=1.46
++ ISC=1.72e-13 NC=1.27 BF=400 BR=35.5 RC=0.25 RE=0.6 RB=0.56 CJE=13p VJE=0.75 MJE=0.33 CJC=4p VJC=0.54
++ MJC=0.33 FC=0.5 TF=0.64n TR=50.72n EG=1.11 XTI=3 TNOM=26.85)
+* TL074, one of four. Simplified: gain 1e5, 3 MHz, 13 V/us, output limited to about +/-10.5 V, no input current
+.subckt OPA P N O
+B1 0 x I = '6.9m*tanh(V(P,N)/0.69)'
+R1 x 0 10meg
+C1 x 0 530p
+B2 y 0 V = '10.5*tanh(V(x)/10.5)'
+RO y O 50
+.ends
+* transistor wired as a diode
+.subckt DIO A K
+Q1 A A K BC547
+.ends
