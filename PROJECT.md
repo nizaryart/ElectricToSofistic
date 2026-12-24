@@ -11,24 +11,24 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 | PLL (ADF4153) | Designed, simulated pulse by pulse, in Qucs-S |
 | Acid voice: envelope, accent, filter, VCA, distortion | Designed, simulated together, in Qucs-S |
 | Pad circuits | **Step 1 of 5 done** (volume of the notes). Architecture decided |
-| Rack (`rack.html`) | Lead, bass, pad, drums, mixer. New today: pad, Chord and Notes rows, "Same chords as the others", LFO (tremolo, wobble, vibrato), arpeggio rate. Tested in Chrome, no errors |
+| Rack (`rack.html`) | Lead, bass, pad, drums, mixer. **New design (2026-12-24): one window without scrolling, dark, moving graphs.** All 143 controls kept, sound unchanged. Tested in Chrome, no errors |
 | Report | 22 pages, up to date, PDF also in Windows Downloads |
 | Built for real | Nothing yet |
 | Git | Nizar commits and pushes **himself**: give him the commands, do not commit or push. On 2026-12-24 everything up to the arpeggio rate knob was pushed. Check with `git status -sb` |
 
 **When Nizar says "continue": wait for what he tells you to do** (his words: "we continue on what i tell you"). If he gives no subject, propose pad step 2 with **6 voices** (told to him, no objection so far; the rack stays unchanged).
 
-**Last things done (2026-12-24, night):** arpeggio rate knob with note marks and Lock; pad research (the ADF4153 gives the 4 MHz clock, 6 voices); report brought up to date (22 pages). The arpeggio rate and the LFO are in the rack and in the notes, not yet in detail in the report.
+**Last things done (2026-12-24, night):** new design of the rack (section "Rack design"); waiting for what Nizar thinks of it. Before that: arpeggio rate knob; pad research; report (22 pages). The new design, the arpeggio rate and the LFO are in the notes, not yet in detail in the report (`figures/17_rack.png` is ready for it).
 
 **Proposed next step: pad step 2, the note generator.** What to do:
 - Model the FPGA logic at 4 MHz: for each of the 6 notes, two saws (counters that restart after n clocks, detuned by another n), pulse with variable width, sub one octave down, mix, 1-bit output (sigma-delta), RC filter, then the VCA of step 1 (`pad/padvca.py`, input about +/-1.65 V).
 - Compare the spectrum with the rack's oscillators (`sound/pad.js`), check noise, tuning of all notes, detune, vibrato (n rewritten by the microcontroller), and complete silence of a finished note.
-- Then change `PCK` in `rack.html` from 2.4e9/256 to 2.4e9/600 and the texts "2.4 GHz / 256" (header line and help sentence of the pad). Run `bash tools/rack_test.sh shot`.
+- Then change `PDIV` in `rack.html` from 256 to 600 (first line of the script; all the texts follow it). Run `bash tools/rack_test.sh`.
 - Then steps 3 to 5 (section "Pad: architecture and circuits").
 
 **What comes after, in order**
 1. Pad circuits, steps 2 to 5
-2. **Cleaner dashboard + live visualisations, done together.** Ideas told to Nizar, he likes everything that exists, so nothing is removed: top bar that stays on screen (Play, style, key, tempo, chord, loudness); 5 or 6 main knobs per instrument + a More button; same order everywhere (oscillator, filter, volume, LFO, effects = the signal path); round knobs; mixer with vertical faders, EQ behind a button. Visuals: moving filter curve, oscilloscope, spectrum, signal path with real values. Asked, no answer yet: which 5 or 6 knobs does he touch most?
+2. ~~Cleaner dashboard + live visualisations~~ done, to adjust with Nizar's remarks
 3. Rest of the audio path as circuits: /4096 divider with saw, square and sub outputs
 4. Study: 5 separate 2.4 GHz sources are needed today; how to go down to 3
 5. Drums or Nizar's own samples; saving patterns, WAV recording, MIDI
@@ -65,7 +65,8 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 **Tools** (from the `synth` folder)
 | Command | Use |
 |---|---|
-| `bash tools/rack_test.sh shot` | Tests the rack in headless Chrome in four parts: every style and pad sound, the chord buttons, the LFO, the arpeggio rate; prints errors and levels; screenshot in `/tmp/synth_tools/rack.png` |
+| `bash tools/rack_test.sh` | Tests the rack in headless Chrome, two parts at a time (90 s): every style and pad sound, the chord buttons, the LFO, the arpeggio rate, then mouse + keyboard + graphs. Trust the note counts only when "audio clock" is near 100 %: with more copies at once this laptop falls behind (old page too: 82 %) |
+| `bash tools/rack_shot.sh wave:pad:1536x739` | Pictures of the rack while it plays (style:view:size), with errors, picture rate, and texts that do not fit. Nizar's window is about 1536 x 700 to 740 |
 | `bash tools/rack_record.sh NAME` | Records every instrument and measures the mix |
 | `bash tools/qucs_sync.sh` | Copies the Qucs-S schematics into `qucs/`. Run before each commit |
 | `bash tools/qucs_run.sh SCHEMATIC FIGURE.png` | Runs a Qucs-S schematic and renders it |
@@ -112,6 +113,7 @@ Main message: **the same transistor (BFP420) is an amplifier or an oscillator, d
 - [x] Rack follows the circuit: an accent shortens the decay as a 150 k resistor in parallel does (was: limited to 200 ms), and its push follows the resonance pot's curve
 - [x] PLL designed with a real chip and real loop filter; isolation problem found and solved with a second buffer cell; VCA and distortion designed; the whole acid voice runs as circuits (2026-12-24)
 - [x] Pad in the rack, tested in Chrome in all 4 styles
+- [x] New rack design: one window, moving graphs, nothing removed (2026-12-24)
 - [x] Rack: pad notes and chords chosen by hand in the key, "Same chords as the others" on pad and lead, LFO (tremolo, wobble, vibrato) on lead, bass and pad, arpeggio rate
 - [x] Pad circuits, step 1: volume of the notes
 - [ ] Next steps: see START HERE
@@ -163,6 +165,25 @@ Fixed 2.4 GHz source -> / 600 inside its own PLL chip -> 4 MHz -> note generator
 - Limit: an op-amp offset of up to 10 mV lets a stopped note through at about -50 dB. This is why the note generator must silence it.
 
 **Sources:** [thea.codes, Juno oscillators](https://blog.thea.codes/the-design-of-the-juno-dco/), [KR-106 guide](https://kayrock.org/kr106/guide.html), [pico-dco](https://github.com/polykit/pico-dco), [uPB1507 at DigiKey](https://www.digikey.com/en/products/detail/cel/UPB1507GV-E1/262756), [HMC363](https://www.analog.com/en/products/hmc363s8g.html), [V3207](https://www.coolaudio.com/docs/COOLAUDIO_V3207_DATASHEET.pdf). Not found: how a real Juno-106 treats a fading note when it needs its voice.
+
+## Rack design (2026-12-24)
+**What Nizar asked:** keep everything, think only of the design, one window instead of a long page, graphs that move and show what happens, style like the Vital synthesizer as a starting point, clean.
+
+**Layout**
+- Top bar: Play, style, key, scale, chords, tempo, swing, chord of the moment, output wave, loudness, help (?).
+- Left: Lead, Bass, Pad, Drums, Mixer, 2.4 GHz. Each one shows its live signal, its volume and a mute button. A click (or L, B, P, D, M, R) opens it in the middle.
+- Middle, same order everywhere: upper row = path of the sound (2.4 GHz source, oscillator, filter, distortion or space, output), lower row = what plays and moves it (notes, envelope, LFO).
+- Bottom: all the steps of all the instruments, PLL outputs, spectrum.
+
+**Every graph shows real values, no animation for decoration**
+- Filter: the real response of our diode ladder (same equations as `sound/voice.js`, checked against the engine to 0.1 dB; where the filter sings by itself, the loop gain is limited as saturation does). Bright curve = where the filter is now, dashed = where the knob is, grey = spectrum of the sound.
+- Envelope and LFO dots, bars of the pad's notes and the white arcs around the knobs come from the sound engine, 47 times per second.
+- Hop of the PLL in slow motion, notes played, distortion curve with the part in use, echo, ensemble, drums, ducking, equalizer of each channel, meters.
+- 2.4 GHz view: the whole chain with live values (N, Vtune, GHz, MHz, Hz), carriers, VCO curve and buffer gain (ngspice).
+
+**Handling:** knobs: drag, Shift = fine, wheel, double-click = value of the style. The filter curve and the envelope points can be dragged. Steps: drag to paint, right-click to clear.
+
+**Checks:** 143 controls before and after, 568 style values identical, engine output identical sample by sample, loudness within 0.4 dB (random notes), 61 graphs without error, no scrolling from 1300 x 570 upward. About 2 ms of drawing per picture, 60 per second. If the computer is slow, notes are prepared up to 0.4 s ahead (0.14 s normally) and the graphs slow down first.
 
 ## Arpeggio rate (2026-12-24)
 **This is the effect Nizar was trying to remember:** the speed of the arpeggio, not the tempo. Made the way he asked: **one knob with the note values marked on it** (1/2, 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32; T = triplet) and a **Lock** button.

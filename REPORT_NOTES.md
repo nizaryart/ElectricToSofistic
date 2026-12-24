@@ -92,6 +92,10 @@ The accent does two things: it shortens the decay (150 k in parallel), and it ch
 **Status.** Works in the rack. Still to design: note generator, chord through the filter, cutoff control, comparison of a whole chord.
 **A choice corrected by research.** The first divider chip (uPB1507) is obsolete: check the availability of each part before the build.
 
+## Interface of the rack (figure 17)
+One window. The upper row follows the real signal path: 2.4 GHz source, divider and oscillator, diode filter, distortion, output. The graphs show values of the running model, not animations: the filter curve is the small-signal response of our diode ladder (0.1 dB from the engine), recalculated while the envelope moves it.
+The "2.4 GHz" view shows, for each note, the PLL division N, the tuning voltage, the VCO frequency, the difference after the mixer and the note after / 4096. Useful for the report: one picture explains the whole project.
+
 ## Arpeggio rate
 The lead can play 2 to 32 notes per bar while the other instruments stay the same. One knob carries the note values as marks: free between them, or locked on them (then exactly on the beat, 0.000 ms of error). In the real build this is only a program in the microcontroller.
 

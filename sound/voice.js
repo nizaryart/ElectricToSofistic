@@ -13,11 +13,11 @@ const pllStep = (t, wn, z) => {
 const blep = (p, d) => p < d ? (p /= d, p + p - p * p - 1) : p > 1 - d ? (p = (p - 1) / d, p * p + p + p + 1) : 0;
 // LFO: 0 sine, 1 triangle, 2 falling saw, 3 square (on/off), 4 random steps. Every shape starts high; the edges are rounded over 1.5 ms so they do not click
 class Lfo {
-  constructor() { this.ph = 0; this.r = 0; this.v = 0; this.at = -1; this.n = 0; }
-  next(sh, hz, t, sr, port) {
+  constructor() { this.ph = 0; this.r = 0; this.v = 0; this.at = -1; }
+  next(sh, hz, t, sr) {
     if (this.at >= 0 && t >= this.at) { this.at = -1; this.ph = 0; this.r = 1; } else if ((this.ph += hz / sr) >= 1) { this.ph -= 1; this.r = Math.random() * 2 - 1; }
     const p = this.ph, x = sh === 1 ? Math.abs(4 * p - 2) - 1 : sh === 2 ? 1 - 2 * p : sh === 3 ? (p < .5 ? 1 : -1) : sh === 4 ? this.r : Math.cos(2 * Math.PI * p);
-    this.v += (x - this.v) * Math.min(1, 1 / (.0015 * sr)); if (++this.n >= 1024) { this.n = 0; port.postMessage({ l: this.v }); }
+    this.v += (x - this.v) * Math.min(1, 1 / (.0015 * sr));
     return this.v;
   }
 }
@@ -31,7 +31,7 @@ class SynthVoice extends AudioWorkletProcessor {
     this.lfo = new Lfo(); this.q = []; this.f = 0; this.f0 = 0; this.f1 = 0; this.tn = 0; this.lock = true; this.sl = false; this.off = 0; this.gate = 0;
     this.fe = 0; this.rise = 0; this.ae = 0; this.va = 0; this.isAcc = 0; this.ax = 0; this.a = Math.random(); this.b = Math.random(); this.h = 0;
     this.y1 = this.y2 = this.y3 = this.y4 = 0; this.s1 = this.s2 = this.s3 = this.s4 = 0; this.fb = 0; this.cl = 0; this.e = 0; this.hp = 0; this.hx = 0; this.t1 = 0;
-    this.wander = 0; this.nc = 0; this.nd = 1; this.z = new Float64Array(4);
+    this.np = 0; this.wander = 0; this.nc = 0; this.nd = 1; this.z = new Float64Array(4);
     this.bq = [0.5411961, 1.3065630].map(Q => { const w = 2 * Math.PI * .42 / OS, c = Math.cos(w), al = Math.sin(w) / 2 / Q, n = 1 + al; return [(1 - c) / 2 / n, (1 - c) / n, -2 * c / n, (1 - al) / n]; });
     this.port.onmessage = e => { const d = e.data; if (d.p) Object.assign(this.p, d.p); if (d.n) this.q.push(d.n); if (d.lfo !== undefined) this.lfo.at = d.lfo; if (d.stop) { this.q = []; this.gate = 0; } };
   }
@@ -59,9 +59,9 @@ class SynthVoice extends AudioWorkletProcessor {
       this.ax += ((this.isAcc * this.gate ? this.fe * 1.6 : 0) - this.ax) * kX;
       this.va -= this.va * kV * .35;
       this.ae += ((this.gate ? (.62 + .38 * this.va) * (1 + this.isAcc * s.acc * .7) : 0) - this.ae) * (this.gate ? kUp : kR);
-      const lf = this.lfo.next(p.lshape, p.lrate, t, sr, this.port), trem = 1 - s.lvol * (1 - lf) / 2;   // full depth with the square: sound on, sound off
+      const lf = this.lfo.next(p.lshape, p.lrate, t, sr), trem = 1 - s.lvol * (1 - lf) / 2;   // full depth with the square: sound on, sound off
       this.wander += -this.wander * 3e-5 + (Math.random() - .5) * 5e-4 * p.ana;
-      const oct = s.cut + s.env * (this.fe - .25) + s.acc * this.ax * (.8 + 1.6 * s.res * (2 - s.res)) + this.nc + this.wander + s.lcut * lf;
+      const oct = s.cut + s.env * (this.fe - .25) + s.acc * this.ax * (.8 + 1.6 * s.res * (2 - s.res)) + this.nc + this.wander + s.lcut * lf; this.oc = oct;
       const fc = Math.min(16000, Math.max(20, 2 ** oct)), g = Math.tan(Math.PI * fc * CAL / fs) / Math.SQRT2, g2 = 2 * g;
       const al = s.res * (2 - s.res), k = 21.7 * al, ci = al, drv = .87,   // values from our circuit, filter/vcf.py
         d1 = this.f * 2 ** (s.lpit * lf / 1200) / fs, d2 = d1 * r2, dh = d1 / 2, w0 = 1 - s.wave;
@@ -92,6 +92,8 @@ class SynthVoice extends AudioWorkletProcessor {
       o[i] = th(y);
       if (!(Math.abs(this.y4) < 1e3)) { this.y1 = this.y2 = this.y3 = this.y4 = this.s1 = this.s2 = this.s3 = this.s4 = this.fb = this.e = this.hp = this.t1 = 0; z.fill(0); }
     }
+    // for the displays only, 47 times per second: LFO, its phase, filter position (octaves), filter envelope and its stage, volume, accent capacitor
+    if (++this.np >= 8) { this.np = 0; this.port.postMessage({ l: this.lfo.v, p: this.lfo.ph, c: this.oc, e: this.fe, u: this.rise, a: this.ae, x: this.ax }); }
     return true;
   }
 }

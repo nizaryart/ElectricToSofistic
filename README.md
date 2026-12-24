@@ -6,7 +6,7 @@ A synthesizer whose notes come from 2.4 GHz oscillators: frequency hops for the 
 
 | Open | What it is |
 |---|---|
-| `rack.html` | The live synthesizer. Open it in Chrome |
+| `rack.html` | The live synthesizer, in one window. Open it in Chrome (picture: `figures/17_rack.png`) |
 | `report/Rapport_Synthetiseur_2.4GHz.pdf` | The report, in French |
 | `PROJECT.md` | Plan, status, decisions and values. Start here |
 | `qucs/` | Qucs-S schematics: amplifier, oscillator, full chain, PLL, filter, envelope, VCA and distortion |

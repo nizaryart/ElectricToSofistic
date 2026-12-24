@@ -1,9 +1,10 @@
+# Another page: RACK=/path/to/page.html
 # Usage: bash tools/rack_record.sh TAG  -> records 8 s per style from the real rack, stems + output, two styles at a time
 if [ -z "$2" ]; then bash "$0" "$1" acid,wave 8741 & bash "$0" "$1" house,techno 8742 & wait; exit; fi
 S=/tmp/synth_tools; TOOLS=/home/nizar/Desktop/synth/tools; mkdir -p $S/mix; T=/mnt/c/Users/pc/AppData/Local/Temp/synthtest$3; mkdir -p $T
 python3 - $S/rt$3.html $2 $3 <<'E'
 import sys
-h=open('/home/nizar/Desktop/synth/rack.html').read()
+import os;h=open(os.environ.get('RACK','/home/nizar/Desktop/synth/rack.html')).read()
 a='''<script>window.zE=[];window.onerror=(m,s,l)=>{zE.push(m+" line "+l)};window.onunhandledrejection=e=>zE.push(String(e.reason));
 const zC=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...r){if(d instanceof AudioDestinationNode)window.zOut=this;return zC.call(this,d,...r)};</script>'''
 t='''<script>(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));

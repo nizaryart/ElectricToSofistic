@@ -12,7 +12,7 @@ class PadSynth extends AudioWorkletProcessor {
     this.p = { wave: .2, pw: .5, det: 10, sub: .3, air: 0, glide: 0, drift: .3, cut: 900, res: .2, drive: .2, track: .3, fenv: 1.5, fa: .8, fd: 2, fs: .5, a: .6, d: 1.5, s: .8, r: 1.8, rate: .25, lcut: .5, lpit: 0, lpw: .3, ens: .6, ensr: .5, lvol: 0, lshape: 0 };
     this.s = { ...this.p, cut: Math.log2(this.p.cut) }; this.q = [];
     this.v = Array.from({ length: NV }, () => ({ on: false, gate: 0, e: 0, st: 0, f: 0, ft: 0, a: Math.random(), b: Math.random(), h: Math.random(), w1: 0, w2: 0, g: 0, age: 0 }));
-    this.fe = 0; this.fst = 3; this.lfo = new Lfo(); this.kt = 0; this.ktT = 0; this.age = 0; this.nz = 0; this.wander = 0;
+    this.fe = 0; this.fst = 3; this.lfo = new Lfo(); this.np = 0; this.kt = 0; this.ktT = 0; this.age = 0; this.nz = 0; this.wander = 0;
     this.y1 = this.y2 = this.y3 = this.y4 = this.s1 = this.s2 = this.s3 = this.s4 = this.fb = this.cl = this.e = this.hp = 0; this.z = new Float64Array(4);
     this.dl = new Float32Array(4096); this.di = 0; this.e1 = 0; this.e2 = 0; this.bl = 0; this.br = 0; this.bc = 0;
     this.bq = [0.5411961, 1.3065630].map(Q => { const w = TAU * .42 / OS, c = Math.cos(w), al = Math.sin(w) / 2 / Q, n = 1 + al; return [(1 - c) / 2 / n, (1 - c) / n, -2 * c / n, (1 - al) / n]; });
@@ -37,7 +37,7 @@ class PadSynth extends AudioWorkletProcessor {
     for (let i = 0; i < n; i++) {
       const t = currentTime + i / sr; while (this.q.length && this.q[0].t <= t) this.chord(this.q.shift());
       for (const k in s) s[k] += ((k === 'cut' ? lc : p[k]) - s[k]) * sm;
-      const lfo = this.lfo.next(p.lshape, p.rate, t, sr, this.port), trem = 1 - s.lvol * (1 - lfo) / 2;
+      const lfo = this.lfo.next(p.lshape, p.rate, t, sr), trem = 1 - s.lvol * (1 - lfo) / 2;
       if (this.fst === 0) { this.fe += (1.2 - this.fe) * fA; if (this.fe >= 1) { this.fe = 1; this.fst = 1; } } else if (this.fst === 1) this.fe += (s.fs - this.fe) * fD; else this.fe -= this.fe * kR;
       this.kt += (this.ktT - this.kt) * rc(.05); this.wander += -this.wander * 1e-5 + (Math.random() - .5) * 4e-4 * s.drift;
       const vib = lfo * s.lpit / 1200, pw = Math.min(.95, Math.max(.05, s.pw + lfo * s.lpw * .45)), w0 = 1 - s.wave, hd = s.det / 2400;
@@ -48,7 +48,7 @@ class PadSynth extends AudioWorkletProcessor {
         v.f += (v.ft - v.f) * kG; if ((i & 15) === 0 || v.nw) { v.nw = false; v.w1 += -v.w1 * 2e-3 + (Math.random() - .5) * .3 * s.drift; v.w2 += -v.w2 * 2e-3 + (Math.random() - .5) * .3 * s.drift;
           v.d1 = v.f * 2 ** (vib - hd + v.w1 / 1200) / fs; v.d2 = v.f * 2 ** (vib + hd + v.w2 / 1200) / fs; } }
       const drv = .55 * (1 + 5 * s.drive * s.drive), mk0 = 1 / (1 + 2.2 * s.drive * s.drive);
-      const oct = s.cut + s.fenv * this.fe + s.lcut * lfo + s.track * this.kt + this.wander, fc = Math.min(15000, Math.max(20, 2 ** oct)), g = Math.tan(Math.PI * fc * CAL / fs) / Math.SQRT2, g2 = 2 * g;
+      const oct = s.cut + s.fenv * this.fe + s.lcut * lfo + s.track * this.kt + this.wander, fc = Math.min(15000, Math.max(20, 2 ** oct)), g = Math.tan(Math.PI * fc * CAL / fs) / Math.SQRT2, g2 = 2 * g; this.oc = oct;
       const al = s.res * (2 - s.res), k = 21.7 * al * .97, mk = .86 * (1 + 1.6 * al) * mk0; let y = 0;
       if (any || Math.abs(this.hp) > 1e-7 || Math.abs(this.y4) > 1e-7) for (let j = 0; j < OS; j++) {
         let m = 0;
@@ -79,6 +79,8 @@ class PadSynth extends AudioWorkletProcessor {
       const dry = 1 - .55 * s.ens, wet = .75 * s.ens; L[i] = y * dry + wet * (this.bl + .45 * this.bc); if (R) R[i] = y * dry + wet * (this.br + .45 * this.bc);
       if (!(Math.abs(this.y4) < 1e3)) { this.y1 = this.y2 = this.y3 = this.y4 = this.s1 = this.s2 = this.s3 = this.s4 = this.fb = this.e = this.hp = this.cl = 0; z.fill(0); dl.fill(0); this.bl = this.br = this.bc = 0; }
     }
+    // for the displays only: LFO, filter, and every sounding note (frequency, level, stage, held or fading)
+    if (++this.np >= 8) { this.np = 0; this.port.postMessage({ l: this.lfo.v, p: this.lfo.ph, c: this.oc, e: this.fe, u: this.fst, en: this.e1, v: V.filter(v => v.on).map(v => [v.f, v.e, v.st, v.gate]) }); }
     return true;
   }
 }
