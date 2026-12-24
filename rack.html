@@ -221,7 +221,7 @@ class SynthVoice extends AudioWorkletProcessor {
 }
 registerProcessor('synth-voice', SynthVoice);
 // Pad synthesizer (AudioWorklet). Up to 14 notes at once, so a chord can fade out while the next one comes in.
-// Buildable structure: every note is the 2.4 GHz source divided down (2.4 GHz / 256 / n), 2 oscillators and one VCA per note,
+// Buildable structure: every note is the 2.4 GHz source divided down (2.4 GHz / 600 / n), 2 oscillators and one VCA per note,
 // then one shared diode ladder (our filter circuit) and a 3-line ensemble like the bucket-brigade chips of string machines.
 {
 const sat = x => { const q = x * x; return q > 9 ? 1 / Math.sqrt(q) : (27 + q) / (27 + 9 * q); };
@@ -310,7 +310,7 @@ registerProcessor('pad-synth', PadSynth);
 }
 </script>
 <script>
-const PDIV=256,PCK=2.4e9/PDIV;   // pad: the 2.4 GHz source after its first divider
+const PDIV=600,PCK=2.4e9/PDIV;   // pad: the 2.4 GHz source after its first divider
 const $=i=>document.getElementById(i),DIV=4096,STEP=1000,MOD=4000,LO={lead:2.4e9,bass:2.398e9};
 // VCO tuning curve of the full chain, from ngspice (rf/final_chain.py)
 const VT=[0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0],VF=[2.276, 2.29974, 2.32407, 2.34844, 2.37323, 2.39893, 2.42454, 2.44997, 2.47504, 2.50052, 2.52543, 2.54974];
@@ -640,7 +640,7 @@ function arp(ch){
   if(P.pat==='random')return up[Math.random()*up.length|0];
   const s=P.pat==='up'?up:P.pat==='down'?up.slice().reverse():up.concat(up.slice(1,-1).reverse());return s[idx++%s.length];
 }
-// pad notes: chord + added notes, placed by the voicing; each one is the 2.4 GHz source / 256 / n
+// pad notes: chord + added notes, placed by the voicing; each one is the 2.4 GHz source / PDIV / n
 function padNotes(ch){
   const r=(+P.root+ch.root)%12,o=12*(+P.padOct+1),t=[...ch.notes];if(!ch.own){if(/7/.test(P.padExt)&&t.length<4)t.push(ch.sev);if(/9/.test(P.padExt)&&ch.nin)t.push(ch.nin)}
   let m;if(P.padVoc==='smooth'){const lo=o-2;m=t.map(x=>lo+((r+x-lo)%12+12)%12)}      // every note stays in the same 12 semitones, so chords change with small steps

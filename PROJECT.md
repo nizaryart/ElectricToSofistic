@@ -12,18 +12,18 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 | Acid voice: envelope, accent, filter, VCA, distortion | Designed, simulated together, in Qucs-S |
 | Pad circuits | **Step 1 of 5 done** (volume of the notes). Architecture decided |
 | Rack (`rack.html`) | Lead, bass, pad, drums, mixer. **New design (2026-12-24): one window without scrolling, dark, moving graphs.** All 143 controls kept, sound unchanged. Tested in Chrome, no errors |
-| Report | 22 pages, up to date, PDF also in Windows Downloads |
+| Report | **Rewritten 2026-12-24 as a path, then re-checked line by line, 32 pages:** each chapter = a question, the course, the calculation, the check, the next problem. PDF also in Windows Downloads |
 | Built for real | Nothing yet |
 | Git | Nizar commits and pushes **himself**: give him the commands, do not commit or push. On 2026-12-24 everything up to the arpeggio rate knob was pushed. Check with `git status -sb` |
 
 **When Nizar says "continue": wait for what he tells you to do** (his words: "we continue on what i tell you"). If he gives no subject, propose pad step 2 with **6 voices** (told to him, no objection so far; the rack stays unchanged).
 
-**Last things done (2026-12-24, night):** new design of the rack (section "Rack design"); waiting for what Nizar thinks of it. Before that: arpeggio rate knob; pad research; report (22 pages). The new design, the arpeggio rate and the LFO are in the notes, not yet in detail in the report (`figures/17_rack.png` is ready for it).
+**Last things done (2026-12-24, night):** new rack design; then the report rewritten the way Nizar asked: start from the course and TP1, show the physics, and how each step led to the next. It now contains the arpeggio rate, the LFO, pictures of the rack, and the two course topics that were missing. Waiting for his remarks on both.
 
 **Proposed next step: pad step 2, the note generator.** What to do:
 - Model the FPGA logic at 4 MHz: for each of the 6 notes, two saws (counters that restart after n clocks, detuned by another n), pulse with variable width, sub one octave down, mix, 1-bit output (sigma-delta), RC filter, then the VCA of step 1 (`pad/padvca.py`, input about +/-1.65 V).
 - Compare the spectrum with the rack's oscillators (`sound/pad.js`), check noise, tuning of all notes, detune, vibrato (n rewritten by the microcontroller), and complete silence of a finished note.
-- Then change `PDIV` in `rack.html` from 256 to 600 (first line of the script; all the texts follow it). Run `bash tools/rack_test.sh`.
+- (`PDIV` in `rack.html` is already 600; largest pitch error 0.28 cent from C2 to C7.)
 - Then steps 3 to 5 (section "Pad: architecture and circuits").
 
 **What comes after, in order**
@@ -33,9 +33,7 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 4. Study: 5 separate 2.4 GHz sources are needed today; how to go down to 3
 5. Drums or Nizar's own samples; saving patterns, WAV recording, MIDI
 6. Build plan: exact parts (check that each one can be bought), prices, power supply, RF PCB with shielding, tests
-7. Report, when we get to it: add the rest of the pad, the build plan, and **the two course topics that are still missing (Nizar's decision, 2026-12-24):**
-   - **[Z], [Y] and [h] matrices:** those of the BFP420 at 2.4 GHz, calculated from its [S] matrix (`rf/bfp420_2V_20mA.s2p`), with one use of each if possible (example: Rstab in series adds to [Z])
-   - **Transmission line section:** the amplifier's output matching (or both) redone with a line section and compared with the coil and capacitor version on the Smith chart; it may also replace the tiny C7 of 0.2 pF
+7. Report: later, add the rest of the pad and the build plan. ([Z] [Y] [h] matrices and the line section are done.)
 
 **Questions still open for Nizar:** the deadline (the report cover says December 2026)? What to change in the sound, and which music? Ready-made LFO effects ("trance gate", "dubstep bass"): offered, no answer.
 
@@ -51,7 +49,7 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 
 **Audit of 2026-12-24.** Amplifier: 0.5 dB compression at its real drive (-4.6 dBm), +10.9 dBm at 1 dB compression, 13.94 to 13.88 dB from 0 to 50 C, noise figure 4.1 dB. Matching adds under 0.5 dB of gain; its real use is to remove reflections. The chain divides load changes seen by the oscillator by 75 ([T] cascade), frequency pulling by 48 (transient).
 
-**Weak points left:** C7 0.2 pF; no board parasitics; mixer and divider ideal; isolation between the 2.4 GHz sources needs shielding, not simulated; **number of 2.4 GHz sources: 5** (two lead oscillators, bass, fixed 2.400 and 2.398 GHz), so 5 PLLs and 5 oscillators to build. To study: one common fixed source for lead and bass, and dropping the 2nd lead oscillator, would leave 3.
+**Weak points left:** no board parasitics (C7 0.2 pF is NOT critical: 0.3 pF more still gives -18 dB, checked in `rf/ligne.py`); mixer and divider ideal; isolation between the 2.4 GHz sources needs shielding, not simulated; **number of 2.4 GHz sources: 5** (two lead oscillators, bass, fixed 2.400 and 2.398 GHz), so 5 PLLs and 5 oscillators to build. To study: one common fixed source for lead and bass, and dropping the 2nd lead oscillator, would leave 3.
 
 **Keep in mind**
 - Nizar writes in simple English. Use short, plain explanations, and say what to click and what to expect.
@@ -212,6 +210,19 @@ Sequencer rules: 10 V gate; tied notes keep the gate high (slide); accent line g
 Simulation: use `method=gear`. The default method makes the latch stop some attacks too early.
 SPICE trap: write 1000k, not 1M. In SPICE, M means milli.
 
+## Physics worked out for the report (2026-12-24, `rf/parcours.py`, `ligne.py`, `condition.py`, `tampon.py`)
+- **TP1 link:** Nizar's TP1 ends with "adaptation bilaterale simultanee, puis lignes microruban": the project does both, then adds the oscillator.
+- **One formula for both circuits:** Zin = Z11 + Zb + Ze - (Z12+Ze)(Z21+Ze)/(Z22+Ze+ZL). 10 ohm in the base: 29.3 + j7.3 (amplifier). 47 ohm // 1 pF in the emitter: 37.4 - 66.4 = -29.0 (oscillator).
+- **Matrices read as physics:** Z12 = 2 ohm + 0.30 nH (emitter; model 1.92 ohm, 0.28 nH), Y12 = 0.20 pF (collector-base; model 0.19), h21 = 8.5 at -120 degrees, fT about 20 GHz.
+- **Separate or simultaneous matching:** 14.01 or 14.08 dB. Matching brings only 0.4 dB here, 10 dB in TP1.
+- **Line version of the amplifier** (`amplifier_lignes.sch`, same result in Qucs-S): 0.9 pF + 24.1 degrees (4.6 mm on FR4) at the input, 22.3 degrees (4.3 mm) + 8.2 nH at the output. 13.98 dB, -22.3 / -20.0 dB, K at least 1.39, two components fewer. The full chain keeps the coil version.
+- **Oscillation by hand:** 2.433 GHz and 1.05 ns growth, against 2.442 GHz and 1.08 ns in ngspice; tuning curve within 0.9 to 1.8 %.
+- **Load 25 to 200 ohm moves the oscillator by:** nothing 721 MHz, amplifier alone 332, attenuator alone 25, both 15. Reason: the change seen by the oscillator is S12 x S21 x (change of the load). S12.S21 = -8.9 dB (amplifier), -29.0 (attenuator), -37.8 (both).
+- **15 MHz is still more than one note:** the load is protected, not perfect. The mixer should vary much less, and the PLL corrects the rest.
+- **Why -21 dB and not zero reflection:** the matching cells alone give under -40 dB; the 10 pF coupling capacitors (6.6 ohm) and the bias network bring it to about -22 dB.
+- **Oscillation conditions:** "product of reflections > 1 with zero phase" and "total R < 0, total X = 0" are the same only in steady state; at start-up they are close (1.26 at 4 degrees).
+- All these are recalculated by `rf/verif_rapport.py`.
+
 ## PLL (designed 2026-12-24, `pll/`, `pll.sch`)
 ADF4153, numbers from its datasheet Rev. G (Nizar's copy in Downloads). Reference 20 MHz / 5 = PFD 4 MHz, MOD 4000, step 1 kHz, prescaler 8/9, RSET 5.1 k, charge pump 0.625 mA, VP 5 V, low spur mode.
 Loop filter: C1 1.5 nF, R2 1.2 k + C2 22 nF, R3 1.2 k, C3 470 pF. Crossover 18.9 kHz, phase margin 54.2 degrees, closed loop 31.6 kHz. Same result in Qucs-S.
@@ -241,7 +252,6 @@ Oscillator runs need `reltol=1e-4`. The default 1e-3 shifts the frequency by up 
 - The filter, the envelope, the VCA, the distortion and the PLL are simulated, not built. TL074 model is simplified; its own noise is not included.
 - The live rack is a real-time model, not ngspice running live. Its amplifier curve is a stored ngspice result and does not change the sound.
 - The rack uses a simple PLL curve; `pll/` has the detailed model. VCO noise (assumed value) is inaudible after /4096. The mixer's 25 dB isolation is an assumption.
-- C7 is only 0.2 pF: a real board's tracks could add as much.
 
 ## Build view (candidate parts, to verify before buying)
 | Block | Real parts |
@@ -294,6 +304,11 @@ Cost to remember: each moving oscillator needs its own VCO + PLL: lead with 2 os
 | `rf/match_amp.py`, `final_amp.py` | Matching, final amplifier check |
 | `rf/osc.py`, `final_osc.py` | Oscillator simulation, tuning curve, load pulling |
 | `rf/cours.py` | Amplifier and chain with the course's methods, noise, cascade |
+| `rf/parcours.py`, `ligne.py`, `condition.py`, `tampon.py` (+ json) | Physics of the report: matrices, line section, oscillation by hand, buffer comparison |
+| `rf/verif_rapport.py` | Independent check of the report's claims, from the S-parameters only |
+| `rf/make_qucs_lignes.py` | Writes `amplifier_lignes.sch` |
+| `report/figures_parcours.py` | Figures of those calculations (`build.sh figures` runs it) |
+| `figures/17_rack.png`, `18_rack_rf.png` | Pictures of the rack, used in the report |
 | `pll/pll.py`, `check_pll.py`, `make_qucs_pll.py` | PLL design, pulse-by-pulse simulation, checks, Qucs-S schematic |
 | `rf/isolation.py`, `isolation_chain.py`, `isolation_fix.py` | Leak between the 2.4 GHz sources: limit, check on the full chain, cascade fix |
 | `vca/vca.py`, `check_vca.py`, `voice_full.py`, `make_qucs_vca.py` | VCA + distortion, checks, whole voice against the rack, Qucs-S schematic |

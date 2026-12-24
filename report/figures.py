@@ -105,5 +105,5 @@ def crop(src, out, x0, y0, x1, y1):
     for a, b in WORDS.items(): e = lambda z: z.replace("&", "&amp;").replace("'", "&apos;"); s = s.replace(">"+a+"<", ">"+b+"<").replace(">"+e(a)+"<", ">"+b+"<").replace(">"+a.replace("'", "&#39;")+"<", ">"+b+"<")
     first = [float(v) for v in ORG[src]]; ox, oy = tx-k*first[0], ty-k*first[1]
     s = re.sub(r'<svg width="[^"]*" height="[^"]*"', f'<svg width="{x1-x0}" height="{y1-y0}" viewBox="{x0*k+ox:.2f} {y0*k+oy:.2f} {(x1-x0)*k:.2f} {(y1-y0)*k:.2f}"', s, count=1); open(f"svg/{out}.svg", "w", encoding="utf8").write(s); left = [w for w in WORDS if ">"+w+"<" in s]; print(out, k, tx, ty, "untranslated:", left)
-ORG = {"diode_ladder": (0, 0), "envelope": (0, 0), "full_chain": (0, 0), "pll": (0, 0), "vca": (0, 0)}
-crop("diode_ladder", "echelle", 30, 30, 830, 763); crop("diode_ladder", "schema_filtre", 30, 30, 1544, 1140); crop("envelope", "schema_env", 30, 0, 2185, 1100); crop("full_chain", "schema_chaine", 30, -20, 2130, 520); crop("pll", "schema_pll", 30, 40, 1160, 560); crop("vca", "schema_vca", 30, 30, 1880, 920)
+ORG = {"diode_ladder": (0, 0), "envelope": (0, 0), "full_chain": (0, 0), "pll": (0, 0), "vca": (0, 0), "amplifier_lignes": (0, 0)}
+crop("diode_ladder", "echelle", 30, 30, 830, 763); crop("diode_ladder", "schema_filtre", 30, 30, 1544, 1140); crop("envelope", "schema_env", 30, 0, 2185, 1100); crop("full_chain", "schema_chaine", 30, -20, 2130, 520); crop("pll", "schema_pll", 30, 40, 1160, 560); crop("vca", "schema_vca", 30, 30, 1880, 920); crop("amplifier_lignes", "schema_lignes", 20, 30, 1190, 505)

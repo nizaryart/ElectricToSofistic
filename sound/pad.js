@@ -1,5 +1,5 @@
 // Pad synthesizer (AudioWorklet). Up to 14 notes at once, so a chord can fade out while the next one comes in.
-// Buildable structure: every note is the 2.4 GHz source divided down (2.4 GHz / 256 / n), 2 oscillators and one VCA per note,
+// Buildable structure: every note is the 2.4 GHz source divided down (2.4 GHz / 600 / n), 2 oscillators and one VCA per note,
 // then one shared diode ladder (our filter circuit) and a 3-line ensemble like the bucket-brigade chips of string machines.
 {
 const sat = x => { const q = x * x; return q > 9 ? 1 / Math.sqrt(q) : (27 + q) / (27 + 9 * q); };
