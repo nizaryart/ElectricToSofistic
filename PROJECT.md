@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-24. Update this file at the end of every work step.
 
-## START HERE (handover, 2026-12-24, late evening)
+## START HERE (handover, 2026-12-25)
 **Where we are**
 | Part | State |
 |---|---|
@@ -12,15 +12,15 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 | Acid voice: envelope, accent, filter, VCA, distortion | Designed, simulated together, in Qucs-S |
 | Pad circuits | **Step 1 of 5 done** (volume of the notes). Architecture decided |
 | Rack (`rack.html`) | Lead, bass, pad, drums, mixer. **New design (2026-12-24): one window without scrolling, dark, moving graphs.** All 143 controls kept, sound unchanged. Tested in Chrome, no errors |
-| Report | **Rewritten 2026-12-24 as a path, then re-checked line by line, 35 pages:** page 3 = the project at a glance (the rack in the middle, one arrow from each part to its circuit); annex H = our attenuator by three methods of the course; each chapter = a question, the course, the calculation, the check, the next problem. PDF also in Windows Downloads |
+| Report | **Rewritten 2026-12-24 as a path, then re-checked line by line, 37 pages:** page 3 = the project at a glance (the lead view in the middle, one arrow from each part to its circuit), same pages for the bass and the pad at the end of chapter 11; annex H = our attenuator by three methods of the course; each chapter = a question, the course, the calculation, the check, the next problem. PDF also in Windows Downloads |
 | Built for real | Nothing yet |
 | Git | Nizar commits and pushes **himself**: give him the commands, do not commit or push. On 2026-12-24 everything up to the arpeggio rate knob was pushed. Check with `git status -sb` |
 
-**When Nizar says "continue": wait for what he tells you to do** (his words: "we continue on what i tell you"). If he gives no subject, propose pad step 2 with **6 voices** (told to him, no objection so far; the rack stays unchanged).
+**NEXT (2026-12-25): live playing in the rack. Plan written in "Live playing: plan" below, NOTHING BUILT YET.** Nizar's words: "note this plan, i will compact and we analyze it again looking for improvements then we execute". So: first reread the plan with him and look for improvements, get his answers to the 3 open choices, then build. Pad step 2 (below) comes later.
 
-**Last things done (2026-12-24, night):** new rack design; then the report rewritten the way Nizar asked: start from the course and TP1, show the physics, and how each step led to the next. It now contains the arpeggio rate, the LFO, pictures of the rack, and the two course topics that were missing. Waiting for his remarks on both.
+**Last things done (2026-12-25):** report at 37 pages: first-glance pages (lead p. 3, bass p. 26, pad p. 27), annex G (matching) and annex H (attenuator by three methods of the course), course coverage checked page by page, two limits added (five sources at 2.4 GHz; 6 pad notes in the circuit, 14 in the rack). He found the first-glance page good. Still wanted in the report: one screenshot of the Qucs-S window, taken by him; new pictures of the rack after the live keys (then run `report/figure_vue.py` again).
 
-**Proposed next step: pad step 2, the note generator.** What to do:
+**Later (circuits): pad step 2, the note generator.** What to do:
 - Model the FPGA logic at 4 MHz: for each of the 6 notes, two saws (counters that restart after n clocks, detuned by another n), pulse with variable width, sub one octave down, mix, 1-bit output (sigma-delta), RC filter, then the VCA of step 1 (`pad/padvca.py`, input about +/-1.65 V).
 - Compare the spectrum with the rack's oscillators (`sound/pad.js`), check noise, tuning of all notes, detune, vibrato (n rewritten by the microcontroller), and complete silence of a finished note.
 - (`PDIV` in `rack.html` is already 600; largest pitch error 0.28 cent from C2 to C7.)
@@ -135,6 +135,37 @@ L2 and C3 were dropped: the transistor is already unstable with a 50 ohm load (Z
 Pad between oscillator and amplifier: 75 / 130 / 75 ohm (pi, 14.45 dB), so the amplifier is not overdriven. Full chain: 2.4 GHz at 1.51 V, 103.9 MHz/V, 2.276 to 2.550 GHz over 0.25 to 3 V.
 With L1, C1 and C2 all 5 % off, 2.4 GHz stays inside the tuning range.
 
+## Live playing: plan (2026-12-25, talked about with Nizar, not built)
+**His request:** QWERTY keyboard. Keep everything as it is; "when i play, the note i play goes and when i remove my hands it loops like we have". And a record / save-note switch: when on, what he plays is recorded and loops in sync. "Let s reason to do it correctly."
+
+**Rules proposed**
+1. The loop never stops. While a key is held, his note **replaces** the loop on the selected instrument only (lead, bass or pad); the others go on.
+2. After the last key is released, the loop comes back **on the next beat**, at the place where it would have been. Not at once: the arpeggio would jump in between two played notes.
+3. Keys: A S D F G H J = the 7 notes of the key (no wrong notes, like the rest of the rack), Q W E R T Y U = one octave higher, Z / X = octave down / up. Use `e.code` (position of the key).
+4. Overlapping two keys = slide; Shift = accent.
+5. **REC** switch, can be turned on at any moment (positions in a loop, so no start or stop to cut). Notes snap to the nearest 1/16. Loop of 4 bars like the chords (choice 1, 2, 4). A new note replaces the old one at the same step; the rest stays. If the rack is stopped: 4 clicks first.
+6. The loop then plays back **exactly what was heard**, including the moments when the original pattern came back.
+7. Backspace = undo the last take. The original pattern is never erased (separate layer, can be switched off).
+8. Later: "keep that" key = saves what was just played even with REC off (like Capture in Ableton Live).
+
+**Open choices (asked, no answer yet; mine first):** (a) replace the loop / play on top (on top needs an extra voice on lead and bass); (b) only notes of the key / piano layout with 12 notes; (c) loop back on the next beat / next bar. He has not said whether he owns a MIDI controller: assume none.
+
+**Traps found in the code (`rack.html`)**
+- Letters **L B P D M R already open the views**, 1 to 7 and 0 choose the pad's chord, Space plays. Nothing may be removed: a **Keys** button (off = as today; on = letters play notes). While it is on, views change with Shift + Tab (to check: Shift + Tab also moves the focus in a browser, find something better).
+- `schedule()` prepares notes 0.14 s ahead, up to 0.4 s when the page is slow. A played note must cancel the notes already waiting in that voice (`q` in `sound/voice.js`, the pad has its own list), or the loop will play over it.
+- **Delay:** what he hears is late by the output delay. Measure it on his PC (`baseLatency`, `outputLatency`, and a real test), and subtract it before snapping, or notes are saved a step late. The context is created without `latencyHint`. Wired headphones, not Bluetooth.
+- A note played a little early snaps to a step still to come: it must not sound twice in the same pass.
+- A note played just before the end of the loop belongs to its first step.
+- `keydown` repeats while a key is held (`e.repeat`), and keys must be released if the window loses focus, or a note stays stuck.
+- Lead: today `pat.lead` only says on / off and the arpeggio chooses the note; bass: root, 3rd, 5th, 7th, oct. Recorded notes need their own place: step, degree of the key + octave, length, accent, slide. Storing degrees lets them follow a change of key.
+- The 2.4 GHz view, the PLL graph and the note readouts must show the played notes too (they read `queue` and `hist`).
+- Real build: same thing, the microcontroller sends another N to the PLL (0.1 ms), so the idea stays buildable.
+- After it: `bash tools/rack_test.sh`, new tests for the played notes, no change of the sound when Keys is off.
+
+**Order:** 1. playing; 2. REC; 3. mutes, solo, sweep (hold), fill (hold), break (hold, back on the first beat of the next bar), tap tempo, each waiting for the beat; their keys must be chosen again because the letters now play notes; 4. six scenes; 5. WAV recording; 6. MIDI controller if he has one.
+
+**Research (2026-12-25):** [Ableton Live manual, Recording New Clips](https://www.ableton.com/en/manual/recording-new-clips/): the record button switches between playback ("you can play along without being recorded") and overdub ("the notes you play are added into the looping clip"), record quantization, undo removes the last take, count-in, Capture MIDI adds what was just played. [KeyStep Pro review, Sound on Sound](https://www.soundonsound.com/reviews/arturia-keystep-pro): overdub or overwrite; after its loop effect "playback resumes at the point it would have reached if uninterrupted". [Jack et al. 2018](https://qmro.qmul.ac.uk/xmlui/bitstream/handle/123456789/44614/Jack%20Action-sound%20Latency%202018%20Accepted.pdf?sequence=1), percussion: 10 ms acceptable, 20 ms or 10 +/- 3 ms worse. Not found: how these machines mix live keys with a running loop, so rules 1, 2 and 6 are ours.
+
 ## Pad (2026-12-24, `sound/pad.js`)
 Up to 5 notes per chord, 14 sounding at once so that chords overlap; notes common to two chords keep sounding. Per note: 2 oscillators (saw to pulse, variable width) + sub + VCA. Shared: diode ladder, LFO, 3-line ensemble; then mixer strip and its own 4 s hall. About 11 to 19 % CPU (test PC).
 Live controls: 6 sounds (starting points: strings, moving pulse, dark drone, slow sweep, glass, stab), 4 voicings, added 7th / 9th, octave, step row (play / hold / fade), 26 sound knobs, ducking, volume, mute, mixer strip.
@@ -223,7 +254,6 @@ SPICE trap: write 1000k, not 1M. In SPICE, M means milli.
 - **Oscillation conditions:** "product of reflections > 1 with zero phase" and "total R < 0, total X = 0" are the same only in steady state; at start-up they are close (1.26 at 4 degrees).
 - All these are recalculated by `rf/verif_rapport.py`.
 - **Course coverage checked page by page (2026-12-25):** all 7 chapters of the notes are used. Added that day: full gain formula GT, output reflection, source stability circle, pi network, transfer matrix ABCD, S matrix of a parallel element, [S] to [T] and back. Attenuator: 0.1895 = -14.45 dB by all three methods.
-- **Proposed order (2026-12-25, not confirmed by Nizar yet):** live keys (mutes, sweep, fill, break, on the beat), then new pictures in the report (all views of the rack + one of Qucs-S), then scenes, WAV recording, MIDI. Waiting for: AZERTY or QWERTY? a MIDI controller?
 
 ## PLL (designed 2026-12-24, `pll/`, `pll.sch`)
 ADF4153, numbers from its datasheet Rev. G (Nizar's copy in Downloads). Reference 20 MHz / 5 = PFD 4 MHz, MOD 4000, step 1 kHz, prescaler 8/9, RSET 5.1 k, charge pump 0.625 mA, VP 5 V, low spur mode.
@@ -308,11 +338,11 @@ Cost to remember: each moving oscillator needs its own VCO + PLL: lead with 2 os
 | `rf/cours.py` | Amplifier and chain with the course's methods, noise, cascade |
 | `rf/parcours.py`, `ligne.py`, `condition.py`, `tampon.py` (+ json) | Physics of the report: matrices, line section, oscillation by hand, buffer comparison |
 | `rf/verif_attenuateur.py` | Attenuator by [Z], ABCD and [S]/[T], source circle, full gain formula |
-| `report/figure_vue.py` | First-glance page. Uses `report/svg/rack.png`: **after any change of the rack's design, take a new picture, then run it again** (the frames are placed in pixels of that picture) |
+| `report/figure_vue.py` | The three first-glance pages (lead, bass, pad). Uses `report/svg/rack.png`, `rack_basse.png`, `rack_nappe.png` (1920 x 924, from `SCALE=1.25 bash tools/rack_shot.sh acid:bass:1536x739`; a small graph can be empty in such a picture because the window is resized at the last moment, the rack itself is fine): **after any change of the rack's design, take a new picture, then run it again** (the frames are placed in pixels of that picture) |
 | `rf/verif_rapport.py` | Independent check of the report's claims, from the S-parameters only |
 | `rf/make_qucs_lignes.py` | Writes `amplifier_lignes.sch` |
 | `report/figures_parcours.py` | Figures of those calculations (`build.sh figures` runs it) |
-| `figures/17_rack.png`, `18_rack_rf.png` | Pictures of the rack, used in the report |
+| `figures/17_rack.png`, `18_rack_rf.png`, `19_rack_bass.png`, `20_rack_pad.png` | Pictures of the rack, used in the report |
 | `pll/pll.py`, `check_pll.py`, `make_qucs_pll.py` | PLL design, pulse-by-pulse simulation, checks, Qucs-S schematic |
 | `rf/isolation.py`, `isolation_chain.py`, `isolation_fix.py` | Leak between the 2.4 GHz sources: limit, check on the full chain, cascade fix |
 | `vca/vca.py`, `check_vca.py`, `voice_full.py`, `make_qucs_vca.py` | VCA + distortion, checks, whole voice against the rack, Qucs-S schematic |

@@ -502,8 +502,22 @@ Chaque ligne se lit de gauche à droite. Pour l'arpégiateur (en bleu) : la PLL 
 
 == Le mixage
 Chaque instrument a été enregistré seul, puis analysé : niveau sonore (norme UIT-R BS.1770), équilibre des fréquences et largeur stéréo.
-#fig("mixage.svg", [Style Acid avant et après mixage.])
+#fig("mixage.svg", [Style Acid avant et après mixage.], w: 90%)
 Les corrections principales ont été de refaire les sons de batterie, d'ouvrir les filtres entre 2 et 8 kHz, de couper les graves inutiles et de baisser brièvement la basse à chaque coup de grosse caisse. Le niveau dans l'octave de 2 kHz est passé de −40 à −29 dB, et le facteur de crête de 10,5 à 13,8 dB.
+
+== Les autres voix
+Les deux pages suivantes montrent la basse et la nappe, comme la page 3 pour l'arpégiateur. *La basse*, très proche de sa référence, impose la seconde cellule tampon. *La nappe* suit un autre chemin : une source fixe et des divisions entières.
+
+#page(flipped: true, margin: (x: 1.4cm, top: 1.75cm, bottom: 1.45cm))[
+  == La basse en un coup d'œil
+  #v(-0.1cm)
+  #figure(image("svg/vue_basse.svg", width: 100%), gap: 0.45em, caption: [La vue de la basse. En rouge, la partie à 2,4 GHz ; en bleu, la partie audio ; en vert, la partie numérique.])
+]
+#page(flipped: true, margin: (x: 1.4cm, top: 1.75cm, bottom: 1.45cm))[
+  == La nappe en un coup d'œil
+  #v(-0.1cm)
+  #figure(image("svg/vue_nappe.svg", width: 100%), gap: 0.45em, caption: [La vue de la nappe, avec les mêmes couleurs. Le bloc 5 reste à concevoir.])
+]
 
 = Ce que la simulation nous a appris
 #question[Qu'aurions-nous raté en construisant directement ?]
@@ -530,7 +544,8 @@ Ce travail reste une étude par simulation. Les limites connues sont les suivant
 - le mélangeur et le diviseur sont idéaux, et l'isolation de 25 dB du mélangeur est une hypothèse ;
 - le modèle des amplificateurs opérationnels est simplifié et ne contient pas leur bruit propre ;
 - le modèle du LM13700 a été écrit d'après sa fiche technique et vérifié sur deux valeurs seulement ;
-- la nappe n'est conçue qu'en partie.
+- la nappe n'est conçue qu'en partie, et son circuit joue 6 notes à la fois, alors que l'interface en laisse sonner jusqu'à 14 ;
+- l'instrument complet demande cinq sources à 2,4 GHz : deux oscillateurs mobiles pour l'arpégiateur, un pour la basse, et deux références fixes. Il faudra chercher à en réduire le nombre.
 
 La réalisation peut se faire en trois temps :
 + *partie audio* : enveloppe, filtre et VCA sur plaque d'essai, avec un microcontrôleur comme source provisoire ;
