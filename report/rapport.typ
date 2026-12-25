@@ -1,5 +1,6 @@
 #let rouge = rgb("#b5303b"); #let sarcelle = rgb("#1b7f79"); #let marine = rgb("#1f3a56"); #let gris = rgb("#6b6a65"); #let trait = rgb("#d9d8d2")
 #let titre = "Synthétiseur musical à saut de fréquence à 2,4 GHz"
+#let depot = "https://github.com/nizaryart/ElectricToSofistic"
 #set document(title: titre, author: "Nizar YARTAOUI")
 #set text(font: "Fira Sans", size: 10pt, lang: "fr", region: "FR", fill: rgb("#1c1c1c"))
 #set par(justify: true, leading: 0.7em, spacing: 1.1em)
@@ -23,6 +24,7 @@
       #v(0.3cm)
       #serif(size: 17pt, fill: marine)[De l'oscillateur micro-onde\ à la note de musique]
       #v(0.2cm) #text(size: 9.5pt, fill: gris)[Conception et simulation : Qucs-S, ngspice, Python]
+      #v(0.05cm) #link(depot)[#text(size: 9.5pt, fill: sarcelle)[github.com/nizaryart/ElectricToSofistic]]
       #v(1fr)
       #line(length: 100%, stroke: 0.6pt + trait)
       #text(size: 8pt, weight: "semibold", fill: sarcelle)[RÉALISÉ PAR]\ #serif(size: 15pt, weight: "semibold")[Nizar YARTAOUI]
@@ -74,6 +76,7 @@
   - *Justesse.* Une PLL fixe chaque note en 0,1 ms environ. Deux cellules tampon empêchent les sources à 2,4 GHz de s'accrocher entre elles.
   - *Son.* Une voix complète (enveloppe, filtre, VCA et distorsion), conçue avec des composants courants, reproduit le synthétiseur jouable à moins de 1,7 dB près par octave, et 2,3 dB avec la distorsion.
   - *Limite.* Tous les résultats viennent de simulations : aucun circuit n'est encore fabriqué.
+  - *Fichiers.* Synthétiseur jouable, schémas Qucs-S et scripts : #link(depot)[#text(fill: sarcelle)[github.com/nizaryart/ElectricToSofistic]].
 ]
 #page(flipped: true, margin: (x: 1.4cm, top: 1.75cm, bottom: 1.45cm))[
   #heading(numbering: none)[Le projet en un coup d'œil]

@@ -33,7 +33,8 @@ class SynthVoice extends AudioWorkletProcessor {
     this.y1 = this.y2 = this.y3 = this.y4 = 0; this.s1 = this.s2 = this.s3 = this.s4 = 0; this.fb = 0; this.cl = 0; this.e = 0; this.hp = 0; this.hx = 0; this.t1 = 0;
     this.np = 0; this.wander = 0; this.nc = 0; this.nd = 1; this.z = new Float64Array(4);
     this.bq = [0.5411961, 1.3065630].map(Q => { const w = 2 * Math.PI * .42 / OS, c = Math.cos(w), al = Math.sin(w) / 2 / Q, n = 1 + al; return [(1 - c) / 2 / n, (1 - c) / n, -2 * c / n, (1 - al) / n]; });
-    this.port.onmessage = e => { const d = e.data; if (d.p) Object.assign(this.p, d.p); if (d.n) this.q.push(d.n); if (d.lfo !== undefined) this.lfo.at = d.lfo; if (d.stop) { this.q = []; this.gate = 0; } };
+    this.live = false; this.from = 0;   // live = a key is held: the loop's notes are dropped. from = after the hands, the loop is heard again from this time
+    this.port.onmessage = e => { const d = e.data; if (d.k) { this.live = true; this.on({ ...d.k, t: currentTime, len: 1e9 }); } if (d.up !== undefined) { this.live = false; this.from = d.up; this.gate = 0; } if (d.p) Object.assign(this.p, d.p); if (d.n) this.q.push(d.n); if (d.lfo !== undefined) this.lfo.at = d.lfo; if (d.stop) { this.q = []; this.gate = 0; this.live = false; this.from = 0; } };
   }
   on(n) {
     this.f0 = this.f || n.f; this.f1 = n.f; this.tn = n.t; this.off = n.t + n.len; this.lock = false; this.isAcc = n.acc ? 1 : 0;
@@ -47,7 +48,7 @@ class SynthVoice extends AudioWorkletProcessor {
     const lc = Math.log2(p.cut), r2 = 2 ** (p.det / 1200), hpk = 1 - Math.exp(-2 * Math.PI * 80 / fs), dck = 1 - Math.exp(-2 * Math.PI * 25 / fs);
     for (let i = 0; i < o.length; i++) {
       const t = currentTime + i / sr;
-      while (this.q.length && this.q[0].t <= t) this.on(this.q.shift());
+      while (this.q.length && this.q[0].t <= t) { const n = this.q.shift(); if (!this.live && n.t >= this.from) this.on(n); }
       if (this.gate && t >= this.off) this.gate = 0;
       for (const k in s) s[k] += ((k === 'cut' ? lc : p[k]) - s[k]) * sm;          // knobs act at once, without clicks
       if (!this.lock) { const x = t - this.tn, u = this.sl ? .25 / p.slide : 5e4;     // slide: narrow loop filter

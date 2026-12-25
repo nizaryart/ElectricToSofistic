@@ -11,12 +11,14 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 | PLL (ADF4153) | Designed, simulated pulse by pulse, in Qucs-S |
 | Acid voice: envelope, accent, filter, VCA, distortion | Designed, simulated together, in Qucs-S |
 | Pad circuits | **Step 1 of 5 done** (volume of the notes). Architecture decided |
-| Rack (`rack.html`) | Lead, bass, pad, drums, mixer. **New design (2026-12-24): one window without scrolling, dark, moving graphs.** All 143 controls kept, sound unchanged. Tested in Chrome, no errors |
+| Rack (`rack.html`) | Lead, bass, pad, drums, mixer. **New design (2026-12-24): one window without scrolling, dark, moving graphs.** All 143 controls kept, sound unchanged. **Live keys (2026-12-25): the letter keys play over the loop, step 1 done.** Tested in Chrome, no errors |
 | Report | **Rewritten 2026-12-24 as a path, then re-checked line by line, 37 pages:** page 3 = the project at a glance (the lead view in the middle, one arrow from each part to its circuit), same pages for the bass and the pad at the end of chapter 11; annex H = our attenuator by three methods of the course; each chapter = a question, the course, the calculation, the check, the next problem. PDF also in Windows Downloads |
 | Built for real | Nothing yet |
 | Git | Nizar commits and pushes **himself**: give him the commands, do not commit or push. On 2026-12-24 everything up to the arpeggio rate knob was pushed. Check with `git status -sb` |
 
-**NEXT (2026-12-25): live playing in the rack. Plan written in "Live playing: plan" below, NOTHING BUILT YET.** Nizar's words: "note this plan, i will compact and we analyze it again looking for improvements then we execute". So: first reread the plan with him and look for improvements, get his answers to the 3 open choices, then build. Pad step 2 (below) comes later.
+**NEXT (2026-12-25): live playing. Step 1 (playing with the letter keys) is BUILT and tested; step 2 is REC.** Before REC: Nizar plays it and says how it feels, above all the **delay** between key and sound (see "Live playing: plan and state" below). If it feels late: rewrite the master section without look-ahead (-20 ms), then check that the sound stays the same. Pad step 2 (below) comes later.
+
+**Repository public for a while (2026-12-25):** Nizar sends the report to the teacher as it is and continues as a personal project. He makes this same repository public for the teacher, then private again later (his choice, so do not propose a second repository again). The link is in the report (cover and summary). README with the first-glance pictures in English: `figures/21` to `24`, made again with `python report/figure_vue.py en`, texts in `report/vue_en.py`. The README links to GitHub Pages (`rack.html` online, tested from a web address): to turn on in Settings, Pages. When the repository is private again, both links stop working.
 
 **Last things done (2026-12-25):** report at 37 pages: first-glance pages (lead p. 3, bass p. 26, pad p. 27), annex G (matching) and annex H (attenuator by three methods of the course), course coverage checked page by page, two limits added (five sources at 2.4 GHz; 6 pad notes in the circuit, 14 in the rack). He found the first-glance page good. Still wanted in the report: one screenshot of the Qucs-S window, taken by him; new pictures of the rack after the live keys (then run `report/figure_vue.py` again).
 
@@ -135,34 +137,44 @@ L2 and C3 were dropped: the transistor is already unstable with a 50 ohm load (Z
 Pad between oscillator and amplifier: 75 / 130 / 75 ohm (pi, 14.45 dB), so the amplifier is not overdriven. Full chain: 2.4 GHz at 1.51 V, 103.9 MHz/V, 2.276 to 2.550 GHz over 0.25 to 3 V.
 With L1, C1 and C2 all 5 % off, 2.4 GHz stays inside the tuning range.
 
-## Live playing: plan (2026-12-25, talked about with Nizar, not built)
+## Live playing: plan and state (2026-12-25)
 **His request:** QWERTY keyboard. Keep everything as it is; "when i play, the note i play goes and when i remove my hands it loops like we have". And a record / save-note switch: when on, what he plays is recorded and loops in sync. "Let s reason to do it correctly."
 
-**Rules proposed**
-1. The loop never stops. While a key is held, his note **replaces** the loop on the selected instrument only (lead, bass or pad); the others go on.
-2. After the last key is released, the loop comes back **on the next beat**, at the place where it would have been. Not at once: the arpeggio would jump in between two played notes.
-3. Keys: A S D F G H J = the 7 notes of the key (no wrong notes, like the rest of the rack), Q W E R T Y U = one octave higher, Z / X = octave down / up. Use `e.code` (position of the key).
-4. Overlapping two keys = slide; Shift = accent.
-5. **REC** switch, can be turned on at any moment (positions in a loop, so no start or stop to cut). Notes snap to the nearest 1/16. Loop of 4 bars like the chords (choice 1, 2, 4). A new note replaces the old one at the same step; the rest stays. If the rack is stopped: 4 clicks first.
-6. The loop then plays back **exactly what was heard**, including the moments when the original pattern came back.
-7. Backspace = undo the last take. The original pattern is never erased (separate layer, can be switched off).
-8. Later: "keep that" key = saves what was just played even with REC off (like Capture in Ableton Live).
+**Decided with him ("okay do these"):** his note replaces the loop; only the notes of the key; the loop comes back after one beat of silence, on a beat; the changes to the first plan below.
 
-**Open choices (asked, no answer yet; mine first):** (a) replace the loop / play on top (on top needs an extra voice on lead and bass); (b) only notes of the key / piano layout with 12 notes; (c) loop back on the next beat / next bar. He has not said whether he owns a MIDI controller: assume none.
+### Step 1: playing (done)
+| Key | What it does (Keys on) |
+|---|---|
+| N, or the **Keys** button | turns the letter keys on and off; off = the rack as before |
+| A S D F G H J / Q W E R T Y U | the 7 notes of the key / one octave higher. Pad: one key = one whole chord. Drums: A S D F = kick, snare, clap, hat, on top of the loop |
+| Z X | octave down, up (kept for each instrument, at most 2) |
+| hold V | accent (not Shift: 5 presses open the Sticky Keys window of Windows) |
+| second key while the first is down | slide; releasing it slides back |
+| L B P M, **K** drums, **O** 2.4 GHz | views. K and O always work; D and R open views only when Keys is off |
+| Space, 1 to 7, 0 | as before |
 
-**Traps found in the code (`rack.html`)**
-- Letters **L B P D M R already open the views**, 1 to 7 and 0 choose the pad's chord, Space plays. Nothing may be removed: a **Keys** button (off = as today; on = letters play notes). While it is on, views change with Shift + Tab (to check: Shift + Tab also moves the focus in a browser, find something better).
-- `schedule()` prepares notes 0.14 s ahead, up to 0.4 s when the page is slow. A played note must cancel the notes already waiting in that voice (`q` in `sound/voice.js`, the pad has its own list), or the loop will play over it.
-- **Delay:** what he hears is late by the output delay. Measure it on his PC (`baseLatency`, `outputLatency`, and a real test), and subtract it before snapping, or notes are saved a step late. The context is created without `latencyHint`. Wired headphones, not Bluetooth.
-- A note played a little early snaps to a step still to come: it must not sound twice in the same pass.
-- A note played just before the end of the loop belongs to its first step.
-- `keydown` repeats while a key is held (`e.repeat`), and keys must be released if the window loses focus, or a note stays stuck.
-- Lead: today `pat.lead` only says on / off and the arpeggio chooses the note; bass: root, 3rd, 5th, 7th, oct. Recorded notes need their own place: step, degree of the key + octave, length, accent, slide. Storing degrees lets them follow a change of key.
-- The 2.4 GHz view, the PLL graph and the note readouts must show the played notes too (they read `queue` and `hist`).
-- Real build: same thing, the microcontroller sends another N to the PLL (0.1 ms), so the idea stays buildable.
-- After it: `bash tools/rack_test.sh`, new tests for the played notes, no change of the sound when Keys is off.
+- The keys play the instrument of the open view; in the mixer and the 2.4 GHz view, the last one. A strip above the steps shows the keys, the note names, the notes of the current chord (coloured) and the state; it can be played with the mouse.
+- **How the loop hides:** the rack goes on sending the loop's notes. The engine drops them while a key is down (message `k`) and, after the last key (message `up`), until a given time. So nothing has to be cancelled, whatever is already waiting. The pad's chord is now sent at every step, so it can come back in the middle of a held chord.
+- **Return:** one beat of silence, counted from what the ears hear (output delay subtracted), then the next beat: 0.5 to 1 s at 120 BPM. The first idea, "on the next beat", was wrong: simulated phrases (120 BPM, human timing) show the loop jumping in between 47 to 50 % of notes played on every beat; with one beat of silence, 0 %.
+- Works with the rack stopped too; the graphs, the PLL numbers and the notes follow the hands.
+- **Checked:** without keys the engine gives exactly the same samples as before (lead, bass, pad); `PART=keys PORT=8756 bash tools/rack_test.sh` tests all of it in Chrome; loop back 0.00 ms from a beat.
+- Real build: same thing, the microcontroller sends another N to the PLL (0.1 ms).
 
-**Order:** 1. playing; 2. REC; 3. mutes, solo, sweep (hold), fill (hold), break (hold, back on the first beat of the next bar), tap tempo, each waiting for the beat; their keys must be chosen again because the letters now play notes; 4. six scenes; 5. WAV recording; 6. MIDI controller if he has one.
+### The delay, measured (hidden and muted Chrome, his PC)
+About **75 ms** from key to sound: 50 ms Chrome and Windows (10 + 40, may differ with his headphones), **20 ms our own master section** (each compressor looks 6 ms ahead, each 4x waveshaper 4 ms: 4 + 6 + 6 + 4), about 5 ms the page. 10 ms is comfortable, 20 ms already worse (Jack et al.). The 20 ms can be removed by writing the master as our own block without look-ahead; the sound must then be compared. Wired headphones, not Bluetooth.
+
+### Step 2: REC (next)
+- **Enter** = REC on / off at any moment; if the rack is stopped, 4 clicks first. Loop of 4 bars like the chords (choice 1, 2, 4).
+- Notes go to the nearest 1/16 (with the swing). Keep the real time of the key too, so that this can be changed later.
+- Tap along to a few clicks once: the average difference is subtracted from every recorded note.
+- A new note replaces the old one at the same step. **The silence after the hands hides only the original pattern, never notes already saved**; otherwise adding one note would erase two beats of the first take.
+- **Backspace** = removes the last phrase (from the first key until the loop comes back), again = the one before. The original pattern is a separate layer, never erased.
+- Loops are saved in the browser by themselves (today nothing survives closing the page).
+- Each saved note: step, degree of the key + octave (so it follows a change of key), length, accent, slide.
+- Traps: a note played a little early must not sound twice in the same pass; a note just before the end of the loop belongs to its first step.
+- Later: "keep that" key = saves what was just played even with REC off (Capture in Ableton Live).
+
+**After REC:** 3. mutes, solo, sweep (hold), fill (hold), break (hold, back on the first beat of the next bar), tap tempo, each waiting for the beat, with free keys (C, I, comma, ...); 4. six scenes; 5. WAV recording; 6. MIDI controller if he has one (not answered: assume none). Then new pictures of the rack for the report (`report/figure_vue.py`).
 
 **Research (2026-12-25):** [Ableton Live manual, Recording New Clips](https://www.ableton.com/en/manual/recording-new-clips/): the record button switches between playback ("you can play along without being recorded") and overdub ("the notes you play are added into the looping clip"), record quantization, undo removes the last take, count-in, Capture MIDI adds what was just played. [KeyStep Pro review, Sound on Sound](https://www.soundonsound.com/reviews/arturia-keystep-pro): overdub or overwrite; after its loop effect "playback resumes at the point it would have reached if uninterrupted". [Jack et al. 2018](https://qmro.qmul.ac.uk/xmlui/bitstream/handle/123456789/44614/Jack%20Action-sound%20Latency%202018%20Accepted.pdf?sequence=1), percussion: 10 ms acceptable, 20 ms or 10 +/- 3 ms worse. Not found: how these machines mix live keys with a running loop, so rules 1, 2 and 6 are ours.
 

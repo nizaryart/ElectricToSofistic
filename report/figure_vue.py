@@ -1,7 +1,8 @@
 """First-glance pages of the report: the rack in the middle, one arrow from each part to the circuit behind it. Lead, bass, pad: svg/vue.svg, vue_basse.svg, vue_nappe.svg.
 Needs svg/rack.png, rack_basse.png, rack_nappe.png (1920 x 924, same window size: the frames below are in pixels of those pictures).
-Run: uv run --no-project --with matplotlib --with pillow python report/figure_vue.py"""
-import os, numpy as np, matplotlib; matplotlib.use("Agg")
+Run: uv run --no-project --with matplotlib --with pillow python report/figure_vue.py
+With "en" at the end: the same pictures in English (vue_en.py) for the README, figures/21_glance_lead.png, 22_glance_bass.png, 23_glance_pad.png."""
+import os, sys, numpy as np, matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, matplotlib.font_manager as fm, matplotlib.patheffects as pe
 from matplotlib.patches import Rectangle, Circle, Polygon, FancyBboxPatch, Arc
 from PIL import Image
@@ -9,13 +10,19 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 for f in os.listdir("fonts"):
     if f.endswith("ttf"): fm.fontManager.addfont("fonts/"+f)
 plt.rcParams.update({"font.family": "Fira Sans", "font.size": 7.2, "svg.fonttype": "path"})
+ANGLAIS = sys.argv[1:] == ["en"]
+if ANGLAIS: from vue_en import en
+else: en = lambda m: m
 RE, BL, TE, INK, MU = "#c2313d", "#2a6fb0", "#00897b", "#1c1c1c", "#5b5a55"
 W, H = 26.9, 16.05; RW = 13.8; RH = RW*924/1920; RX, RY = (W-RW)/2, (H-RH)/2; K = RW/1920
 def page(png):
     global fig, ax
-    fig = plt.figure(figsize=(W/2.54, H/2.54)); ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off"); t = ax.text; ax.text = lambda x, y, m, **k: t(x, y, m.replace("'", "’"), **k)
+    fig = plt.figure(figsize=(W/2.54, H/2.54)); ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off"); t = ax.text; ax.text = lambda x, y, m, **k: t(x, y, en(m).replace("'", "’"), **k)
     ax.imshow(np.asarray(Image.open(f"svg/{png}.png").convert("RGB")), extent=(RX, RX+RW, RY, RY+RH), interpolation="none", zorder=2); ax.set(xlim=(0, W), ylim=(0, H))
-def done(n): fig.savefig(f"svg/{n}.svg"); plt.close(fig); print(n)
+def done(n):
+    if ANGLAIS: fig.savefig("../figures/" + dict(vue="21_glance_lead", vue_basse="22_glance_bass", vue_nappe="23_glance_pad")[n] + ".png", dpi=190)
+    else: fig.savefig(f"svg/{n}.svg")
+    plt.close(fig); print(n)
 def frame(col, *p): ax.add_patch(Rectangle((X(p[0]), Y(p[3])), (p[2]-p[0])*K, (p[3]-p[1])*K, fc="none", ec=col, lw=1.5, zorder=9))
 X = lambda px: RX+px*K; Y = lambda py: RY+RH-py*K
 # ---- small drawing tools, in centimetres from the corner (o) of a card

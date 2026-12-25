@@ -16,7 +16,8 @@ class PadSynth extends AudioWorkletProcessor {
     this.y1 = this.y2 = this.y3 = this.y4 = this.s1 = this.s2 = this.s3 = this.s4 = this.fb = this.cl = this.e = this.hp = 0; this.z = new Float64Array(4);
     this.dl = new Float32Array(4096); this.di = 0; this.e1 = 0; this.e2 = 0; this.bl = 0; this.br = 0; this.bc = 0;
     this.bq = [0.5411961, 1.3065630].map(Q => { const w = TAU * .42 / OS, c = Math.cos(w), al = Math.sin(w) / 2 / Q, n = 1 + al; return [(1 - c) / 2 / n, (1 - c) / n, -2 * c / n, (1 - al) / n]; });
-    this.port.onmessage = e => { const d = e.data; if (d.p) Object.assign(this.p, d.p); if (d.n) { this.q.push(d.n); this.q.sort((a, b) => a.t - b.t); } if (d.lfo !== undefined) this.lfo.at = d.lfo; if (d.stop) { this.q = []; for (const v of this.v) v.gate = 0; this.fst = 2; } };
+    this.live = false; this.from = 0; this.back = false;   // the same as in voice.js; back = the first chord of the loop after the hands starts like a new one
+    this.port.onmessage = e => { const d = e.data; if (d.k) { this.live = true; this.chord(d.k); } if (d.up !== undefined) { this.live = false; this.from = d.up; this.back = true; this.chord({}); } if (d.p) Object.assign(this.p, d.p); if (d.n) { this.q.push(d.n); this.q.sort((a, b) => a.t - b.t); } if (d.lfo !== undefined) this.lfo.at = d.lfo; if (d.stop) { this.live = this.back = false; this.from = 0; this.q = []; for (const v of this.v) v.gate = 0; this.fst = 2; } };
   }
   chord(c) {      // c.f: the frequencies of the chord (none = release), c.trig: restart the filter envelope
     const F = c.f || [], left = [...F], old = this.v.filter(v => v.gate);
@@ -35,7 +36,7 @@ class PadSynth extends AudioWorkletProcessor {
     const kA = rc(p.a / 1.8), kD = rc(p.d / 2.3), kR = rc(p.r / 2.3), fA = rc(p.fa / 1.8), fD = rc(p.fd / 2.3), kG = p.glide > .005 ? rc(p.glide / 3) : 1;
     const hpk = 1 - Math.exp(-TAU * 80 / fs), dck = 1 - Math.exp(-TAU * 18 / fs), bbd = 1 - Math.exp(-TAU * 7500 / sr);
     for (let i = 0; i < n; i++) {
-      const t = currentTime + i / sr; while (this.q.length && this.q[0].t <= t) this.chord(this.q.shift());
+      const t = currentTime + i / sr; while (this.q.length && this.q[0].t <= t) { const c = this.q.shift(); if (this.live || c.t < this.from) continue; if (this.back && c.f?.length) { this.back = false; c.trig = 1; } this.chord(c); }
       for (const k in s) s[k] += ((k === 'cut' ? lc : p[k]) - s[k]) * sm;
       const lfo = this.lfo.next(p.lshape, p.rate, t, sr), trem = 1 - s.lvol * (1 - lfo) / 2;
       if (this.fst === 0) { this.fe += (1.2 - this.fe) * fA; if (this.fe >= 1) { this.fe = 1; this.fst = 1; } } else if (this.fst === 1) this.fe += (s.fs - this.fe) * fD; else this.fe -= this.fe * kR;
