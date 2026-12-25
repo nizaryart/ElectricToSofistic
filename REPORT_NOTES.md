@@ -135,4 +135,4 @@ After mixing, the 4 styles were between -14.2 and -14.4 LUFS with true peaks bel
 In ngspice the free-running VCO drifts by -242.5 kHz per degree C (7 to 47 C; the varactor's own temperature change is not modelled). A4 is only 1.802 MHz above 2.4 GHz, so one degree moves it by about 2.5 semitones. The rack's PLL button lets people hear this.
 
 ## To write
-- Everything above is in the report (32 pages, rewritten as a path from the course to the instrument, then re-checked; annex G = full matching calculation). Next: the rest of the pad, then the build plan.
+- Everything above is in the report (35 pages, rewritten as a path from the course to the instrument, then re-checked; page 3 = first glance; annex G = full matching calculation; annex H = attenuator by three methods). Next: the rest of the pad, then the build plan.

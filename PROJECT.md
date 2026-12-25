@@ -12,7 +12,7 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 | Acid voice: envelope, accent, filter, VCA, distortion | Designed, simulated together, in Qucs-S |
 | Pad circuits | **Step 1 of 5 done** (volume of the notes). Architecture decided |
 | Rack (`rack.html`) | Lead, bass, pad, drums, mixer. **New design (2026-12-24): one window without scrolling, dark, moving graphs.** All 143 controls kept, sound unchanged. Tested in Chrome, no errors |
-| Report | **Rewritten 2026-12-24 as a path, then re-checked line by line, 32 pages:** each chapter = a question, the course, the calculation, the check, the next problem. PDF also in Windows Downloads |
+| Report | **Rewritten 2026-12-24 as a path, then re-checked line by line, 35 pages:** page 3 = the project at a glance (the rack in the middle, one arrow from each part to its circuit); annex H = our attenuator by three methods of the course; each chapter = a question, the course, the calculation, the check, the next problem. PDF also in Windows Downloads |
 | Built for real | Nothing yet |
 | Git | Nizar commits and pushes **himself**: give him the commands, do not commit or push. On 2026-12-24 everything up to the arpeggio rate knob was pushed. Check with `git status -sb` |
 
@@ -222,6 +222,8 @@ SPICE trap: write 1000k, not 1M. In SPICE, M means milli.
 - **Why -21 dB and not zero reflection:** the matching cells alone give under -40 dB; the 10 pF coupling capacitors (6.6 ohm) and the bias network bring it to about -22 dB.
 - **Oscillation conditions:** "product of reflections > 1 with zero phase" and "total R < 0, total X = 0" are the same only in steady state; at start-up they are close (1.26 at 4 degrees).
 - All these are recalculated by `rf/verif_rapport.py`.
+- **Course coverage checked page by page (2026-12-25):** all 7 chapters of the notes are used. Added that day: full gain formula GT, output reflection, source stability circle, pi network, transfer matrix ABCD, S matrix of a parallel element, [S] to [T] and back. Attenuator: 0.1895 = -14.45 dB by all three methods.
+- **Proposed order (2026-12-25, not confirmed by Nizar yet):** live keys (mutes, sweep, fill, break, on the beat), then new pictures in the report (all views of the rack + one of Qucs-S), then scenes, WAV recording, MIDI. Waiting for: AZERTY or QWERTY? a MIDI controller?
 
 ## PLL (designed 2026-12-24, `pll/`, `pll.sch`)
 ADF4153, numbers from its datasheet Rev. G (Nizar's copy in Downloads). Reference 20 MHz / 5 = PFD 4 MHz, MOD 4000, step 1 kHz, prescaler 8/9, RSET 5.1 k, charge pump 0.625 mA, VP 5 V, low spur mode.
@@ -305,6 +307,8 @@ Cost to remember: each moving oscillator needs its own VCO + PLL: lead with 2 os
 | `rf/osc.py`, `final_osc.py` | Oscillator simulation, tuning curve, load pulling |
 | `rf/cours.py` | Amplifier and chain with the course's methods, noise, cascade |
 | `rf/parcours.py`, `ligne.py`, `condition.py`, `tampon.py` (+ json) | Physics of the report: matrices, line section, oscillation by hand, buffer comparison |
+| `rf/verif_attenuateur.py` | Attenuator by [Z], ABCD and [S]/[T], source circle, full gain formula |
+| `report/figure_vue.py` | First-glance page. Uses `report/svg/rack.png`: **after any change of the rack's design, take a new picture, then run it again** (the frames are placed in pixels of that picture) |
 | `rf/verif_rapport.py` | Independent check of the report's claims, from the S-parameters only |
 | `rf/make_qucs_lignes.py` | Writes `amplifier_lignes.sch` |
 | `report/figures_parcours.py` | Figures of those calculations (`build.sh figures` runs it) |

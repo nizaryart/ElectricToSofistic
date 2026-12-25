@@ -75,7 +75,11 @@
   - *Son.* Une voix complète (enveloppe, filtre, VCA et distorsion), conçue avec des composants courants, reproduit le synthétiseur jouable à moins de 1,7 dB près par octave, et 2,3 dB avec la distorsion.
   - *Limite.* Tous les résultats viennent de simulations : aucun circuit n'est encore fabriqué.
 ]
-#pagebreak()
+#page(flipped: true, margin: (x: 1.4cm, top: 1.75cm, bottom: 1.45cm))[
+  #heading(numbering: none)[Le projet en un coup d'œil]
+  #v(-0.25cm)
+  #figure(image("svg/vue.svg", width: 100%), gap: 0.45em, caption: [L'interface du synthétiseur et, au bout de chaque flèche, le circuit simplifié que cette partie représente.])
+]
 
 = Le point de départ
 #question[Peut-on faire de la musique avec un signal à 2,4 GHz ?]
@@ -221,7 +225,7 @@ Le numérateur mesure ce qui se perd à chaque accès, le dénominateur ce qui t
 == Les cercles de stabilité
 Quand $K < 1$, la limite $|Gamma_1| = 1$ est un cercle dans le plan de la charge :
 $ Omega_L = (S_22 - Delta S_11^*)^* / (|S_22|^2 - |Delta|^2), quad R_L = (|S_12 S_21|) / abs(|S_22|^2 - |Delta|^2) $
-Pour l'oscillateur, $Omega_L = "9,84" angle "−48°"$ et $R_L = "9,51"$. Pour savoir de quel côté se trouve la zone instable, on regarde le centre de l'abaque : avec 50 Ω, $Gamma_1 = S_11$. Comme $|S_11| = "1,36" > 1$, le centre est du côté *instable*. C'est l'inverse du TP1, où le centre était toujours stable.
+Pour l'oscillateur, $Omega_L = "9,84" angle "−48°"$ et $R_L = "9,51"$. Pour savoir de quel côté se trouve la zone instable, on regarde le centre de l'abaque : avec 50 Ω, $Gamma_1 = S_11$. Comme $|S_11| = "1,36" > 1$, le centre est du côté *instable*. C'est l'inverse du TP1, où le centre était toujours stable. Le même calcul du côté de la source, en échangeant $S_11$ et $S_22$, donne $Omega_S = "4,70" angle "132°"$ et $R_S = "4,88"$. Là aussi, le centre est instable, car $|S_22| = "1,21" > 1$.
 
 #fig("stabilite.svg", [À gauche, le facteur K dans les trois cas. À droite, le cercle de stabilité de l'oscillateur à 2,4 GHz : la zone colorée, qui contient 50 Ω, permet l'oscillation.])
 #suite[Deux chemins partent d'ici. Commençons par le plus proche du TP1 : l'amplificateur.]
@@ -248,6 +252,9 @@ Au TP1, $|S_11| = "0,85"$ : 72 % de la puissance repartait vers la source. Ici, 
 
 == Quatrième étape : de l'adaptation séparée à l'adaptation simultanée
 Au TP1, nous avions adapté chaque accès séparément : $Gamma_S = S_11^*$ et $Gamma_L = S_22^*$. Mais la @g1 montre que changer la charge modifie aussi l'entrée. Dès que $S_12$ n'est pas nul, il faut résoudre les deux conditions *ensemble* : $Gamma_S = Gamma_1^*$ et $Gamma_L = Gamma_2^*$. C'est la première suite annoncée au TP1.
+#cours[À la sortie, $Gamma_2 = S_22 + (S_12 S_21 Gamma_S) / (1 - S_11 Gamma_S)$. Sans rien négliger, le gain transducique s'écrit :
+$ G_T = (1 - |Gamma_S|^2) / (|1 - Gamma_1 Gamma_S|^2) dot |S_21|^2 dot (1 - |Gamma_L|^2) / (|1 - S_22 Gamma_L|^2) $]
+Cette formule donne les gains du tableau suivant.
 #tab((1.4fr, auto, auto, auto), [Trois façons de fermer le transistor (avec 10 Ω dans la base), calculées à 2,4 GHz.],
   ..th("Terminaisons", "Gain", "Réflexion à l'entrée", "Réflexion à la sortie"),
   [50 Ω des deux côtés], [13,59 dB], [−11,2 dB], [−22,3 dB],
@@ -337,10 +344,10 @@ La réactance est presque nulle : la fréquence d'oscillation est juste au-dessu
 == Du bruit à l'oscillation établie
 Rien ne « lance » l'oscillateur : le bruit thermique suffit. Toute petite oscillation proche de la bonne fréquence est amplifiée à chaque tour. Son amplitude augmente comme $e^(t \/ tau)$, avec
 $ tau = (dif X \/ dif omega) / (|R_"total"|) = "22,7 nH" / "21,5 Ω" = "1,05 ns" $
-#fig("condition.svg", [À gauche, la condition d'oscillation calculée à partir de la matrice $[Z]$. À droite, le démarrage simulé : l'enveloppe suit bien une exponentielle.])
 La simulation temporelle donne *1,08 ns*, et 2,44 GHz pendant la croissance. Le calcul est donc confirmé à 3 % près sur le temps, et à moins de 1 % près sur la fréquence.
 
 Cette croissance ne peut pas durer. Quand le signal devient fort, le transistor sature et son gain moyen baisse. La résistance négative diminue jusqu'à compenser exactement les pertes : l'amplitude se stabilise. *Les paramètres S ne décrivent plus ce régime*, car ils supposent un petit signal. C'est ce que dit le cours : quand il oscille, le quadripôle ne fonctionne plus en régime linéaire. Cela explique aussi pourquoi la fréquence finale, 2,40 GHz, est un peu plus basse que celle du calcul.
+#fig("condition.svg", [À gauche, la condition d'oscillation calculée à partir de la matrice $[Z]$. À droite, le démarrage simulé : l'enveloppe suit bien une exponentielle.])
 
 == Accorder l'oscillateur
 La capacité d'une varicap diminue quand la tension à ses bornes augmente. Moins de capacité en série, c'est une résonance plus haute : la tension $V_"tune"$ commande donc la fréquence.
@@ -369,7 +376,7 @@ Le résultat est surprenant : *l'amplificateur seul protège mal*, car il laisse
 
 == L'explication par la matrice $[T]$
 #cours[Les matrices $[S]$ ne se multiplient pas, mais les matrices $[T]$ se chaînent : $[T] = [T_1] dot [T_2]$. L'exercice de deux quadripôles adaptés en cascade donne un résultat très simple : $S_21 = g_1 g_2$ et $S_12 = r_1 r_2$. En décibels, les gains s'ajoutent, et les isolations aussi.]
-Notre atténuateur et notre amplificateur sont presque adaptés : l'exercice s'applique. On attend $"−14,5" + "13,9" = "−0,6 dB"$ dans le sens direct, et $"−14,5" - "22,8" = "−37,3 dB"$ dans le sens inverse. Le calcul complet par $[T]$ donne :
+Notre atténuateur et notre amplificateur sont presque adaptés : l'exercice s'applique. On attend $"−14,5" + "13,9" = "−0,6 dB"$ dans le sens direct, et $"−14,5" - "22,8" = "−37,3 dB"$ dans le sens inverse. L'annexe H calcule l'atténuateur seul, à la main. Le calcul complet par $[T]$ donne :
 #tab((1fr, auto, auto, auto), [Mise en cascade à 2,4 GHz.],
   ..th("Quadripôle", $|S_21|$, $|S_12|$, $|S_11|$),
   [Atténuateur], [−14,5 dB], [−14,5 dB], [0,011],
@@ -627,4 +634,35 @@ $ C_6 = "0,996" / (50 omega) = "1,32 pF" quad L_4 = (50 times "0,355") / omega =
 $ L_5 = (50 times "0,556") / omega = "1,84 nH" quad C_7 = "0,160" / (50 omega) = "0,21 pF" $
 
 *7. Gain obtenu.* Le gain maximal vaut 14,08 dB. Avec les valeurs normalisées (1,3 pF, 1,2 nH, 1,8 nH et 0,2 pF), le calcul donne encore 14,08 dB : l'arrondi ne coûte rien.
+]
+#pagebreak()
+#annexe("H", "Calcul de l'atténuateur par trois méthodes du cours")
+#columns(2, gutter: 0.9cm)[
+L'atténuateur du chapitre 8 est un quadripôle en π : $Z_1 = "75 Ω"$ en parallèle à l'entrée, $Z_3 = "130 Ω"$ en série, $Z_2 = "75 Ω"$ en parallèle à la sortie. Trois méthodes du cours doivent donner le même résultat.
+
+*1. Par la matrice $[Z]$ (exercice du quadripôle en π).*
+$ Z_11 = Z_22 = (Z_1 (Z_2 + Z_3)) / (Z_1 + Z_2 + Z_3) = (75 times 205) / 280 = "54,9 Ω" $
+$ Z_12 = Z_21 = (Z_1 Z_2) / (Z_1 + Z_2 + Z_3) = (75 times 75) / 280 = "20,1 Ω" $
+*Sa nature.* $Z_12 = Z_21$ : il est *réciproque*. $Z_1 = Z_2$ : il est aussi *symétrique*. En valeurs réduites, $z_11 = "1,098"$ et $z_12 = "0,402"$, donc :
+$ S_21 = (2 z_12) / ((z_11 + 1)^2 - z_12^2) = "0,804" / "4,241" = "0,189" $
+
+*2. Par la matrice de transfert.* Elle relie l'entrée à la sortie : $v_1 = A v_2 - B i_2$ et $i_1 = C v_2 - D i_2$. On multiplie les matrices des trois éléments, dans l'ordre :
+$ mat(A, B; C, D) = mat(1, 0; 1/75, 1) mat(1, 130; 0, 1) mat(1, 0; 1/75, 1) = mat(column-gap: #1.2em, "2,733", "130 Ω"; "49,8 mS", "2,733") $
+On vérifie $A D - B C = 1$ (réciproque) et $A = D$ (symétrique). Puis, avec $R_0 = "50 Ω"$ :
+$ S_21 = 2 / (A + B \/ R_0 + C R_0 + D) = 2 / "10,56" = "0,189" $
+
+#colbreak()
+*3. Par les matrices $[S]$, puis $[T]$.* Le cours donne la matrice $[S]$ de chaque élément :
+- résistance en parallèle, $y = 50 \/ 75 = 2 \/ 3$ : $S_11 = -y / (y + 2) = -1/4$ et $S_21 = 2 / (y + 2) = 3/4$ ;
+- résistance en série, $z = 130 \/ 50 = "2,6"$ : $S_11 = z / (z + 2) = "0,565"$ et $S_21 = 2 / (z + 2) = "0,435"$.
+Les matrices $[S]$ ne se chaînent pas. On passe donc à la matrice $[T]$ des ondes :
+$ [T] = 1 / S_21 mat(-(S_11 S_22 - S_12 S_21), S_11; -S_22, 1) $
+$ [T_p] = mat(2/3, -1/3; 1/3, 4/3) quad [T_s] = mat(column-gap: #1.2em, "−0,3", "1,3"; "−1,3", "2,3") $
+$ [T] = [T_p] [T_s] [T_p] = mat(column-gap: #1.2em, "0,189", "0,056"; "−0,056", "5,278") $
+On revient à $[S]$ :
+$ S_21 = 1 / T_22 = "0,189" quad S_11 = T_12 / T_22 = "0,011" $
+
+*4. Résultat.* Les trois méthodes donnent $|S_21| = "0,189"$, soit *−14,45 dB* (arrondi à −14,5 dB dans le rapport), et une réflexion presque nulle. L'atténuateur laisse passer 3,6 % de la puissance. Ses résistances absorbent presque tout le reste.
+
+*5. Ce que cela explique.* Un quadripôle réciproque affaiblit autant à l'aller qu'au retour. L'atténuateur ne peut donc pas isoler sans perdre de la puissance. Le transistor, lui, n'est pas réciproque : $|S_21| = "4,8"$ et $|S_12| = "0,07"$. C'est pourquoi on associe les deux.
 ]
