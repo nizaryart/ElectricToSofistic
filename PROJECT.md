@@ -20,6 +20,8 @@ Last updated: 2026-12-24. Update this file at the end of every work step.
 
 **Repository public for a while (2026-12-25):** Nizar sends the report to the teacher as it is and continues as a personal project. He makes this same repository public for the teacher, then private again later (his choice, so do not propose a second repository again). The link is in the report (cover and summary). README with the first-glance pictures in English: `figures/21` to `24`, made again with `python report/figure_vue.py en`, texts in `report/vue_en.py`. The README links to GitHub Pages (`rack.html` online, tested from a web address): to turn on in Settings, Pages. When the repository is private again, both links stop working.
 
+**New cover of the report (2026-12-25, chosen by Nizar, in the report):** a cubist line drawing. A man in black and cream looks to the left and listens; his headphone is a Smith chart, its red cable goes to the synthesizer, the circles behind him are a radio wave. Colour on the left, text on the right. Drawn by `report/couverture.py` -> `report/svg/couverture.svg` (vector, no photo, no logo). If the drawing moves, check the text positions in `rapport.typ`. He tried and rejected: the Minimoog photo, a version painted by hand, a version with colour on the face. Other ideas kept in `_covers/` (not in git): `o1.py` guitar, `o3.py` one single line, `o2c.svg` colour on the face.
+
 **Last things done (2026-12-25):** report at 37 pages: first-glance pages (lead p. 3, bass p. 26, pad p. 27), annex G (matching) and annex H (attenuator by three methods of the course), course coverage checked page by page, two limits added (five sources at 2.4 GHz; 6 pad notes in the circuit, 14 in the rack). He found the first-glance page good. Still wanted in the report: one screenshot of the Qucs-S window, taken by him; new pictures of the rack after the live keys (then run `report/figure_vue.py` again).
 
 **Later (circuits): pad step 2, the note generator.** What to do:
@@ -350,6 +352,7 @@ Cost to remember: each moving oscillator needs its own VCO + PLL: lead with 2 os
 | `rf/cours.py` | Amplifier and chain with the course's methods, noise, cascade |
 | `rf/parcours.py`, `ligne.py`, `condition.py`, `tampon.py` (+ json) | Physics of the report: matrices, line section, oscillation by hand, buffer comparison |
 | `rf/verif_attenuateur.py` | Attenuator by [Z], ABCD and [S]/[T], source circle, full gain formula |
+| `report/couverture.py` | Draws the cover of the report (`svg/couverture.svg`), run by `bash report/build.sh figures` |
 | `report/figure_vue.py` | The three first-glance pages (lead, bass, pad). Uses `report/svg/rack.png`, `rack_basse.png`, `rack_nappe.png` (1920 x 924, from `SCALE=1.25 bash tools/rack_shot.sh acid:bass:1536x739`; a small graph can be empty in such a picture because the window is resized at the last moment, the rack itself is fine): **after any change of the rack's design, take a new picture, then run it again** (the frames are placed in pixels of that picture) |
 | `rf/verif_rapport.py` | Independent check of the report's claims, from the S-parameters only |
 | `rf/make_qucs_lignes.py` | Writes `amplifier_lignes.sch` |

@@ -8,32 +8,25 @@
 #let serif(..a) = text(font: "Crimson Text", ..a)
 
 // ---------- couverture ----------
-#page(margin: (x: 1.7cm, y: 1.9cm), header: none, footer: none)[
-  #grid(columns: (1fr, 1fr), gutter: 0.9cm,
-    box(clip: true, radius: 3pt, image("svg/couverture.png", width: 100%, height: 22.3cm, fit: "cover")),
-    block(height: 22.3cm)[
-      #set par(justify: false)
-      #text(size: 9.5pt, weight: "semibold", fill: sarcelle, tracking: 1.4pt)[ÉCOLE NATIONALE\ DES SCIENCES APPLIQUÉES\ DE FÈS]
-      #v(0.15cm) #text(size: 9.5pt, fill: gris)[Module : Circuits micro-ondes]
-      #v(2.6cm)
-      #rect(width: 1.3cm, height: 2.5pt, fill: rouge)
-      #v(0.2cm)
-      #serif(size: 25pt, weight: "semibold")[Rapport de projet]
-      #v(-0.35cm)
-      #serif(size: 33pt, weight: "semibold", fill: rouge)[Synthétiseur\ 2,4 GHz]
-      #v(0.3cm)
-      #serif(size: 17pt, fill: marine)[De l'oscillateur micro-onde\ à la note de musique]
-      #v(0.2cm) #text(size: 9.5pt, fill: gris)[Conception et simulation : Qucs-S, ngspice, Python]
-      #v(0.05cm) #link(depot)[#text(size: 9.5pt, fill: sarcelle)[github.com/nizaryart/ElectricToSofistic]]
-      #v(1fr)
-      #line(length: 100%, stroke: 0.6pt + trait)
-      #text(size: 8pt, weight: "semibold", fill: sarcelle)[RÉALISÉ PAR]\ #serif(size: 15pt, weight: "semibold")[Nizar YARTAOUI]
-      #v(0.1cm)
-      #text(size: 8pt, weight: "semibold", fill: sarcelle)[ENCADRÉ PAR]\ #serif(size: 15pt, weight: "semibold")[Pr. Abdelhafid ESSAQY]
-    ])
-  #v(0.5cm) #line(length: 100%, stroke: 0.9pt + marine)
-  #grid(columns: (1fr, auto), text(size: 9.5pt, fill: gris)[ENSA de Fès], text(size: 9.5pt, weight: "semibold", fill: marine)[Décembre 2026])
-  #place(bottom + left, dy: 0.5cm, text(size: 7.5pt, fill: gris)[Couverture : spectrogramme d'une ligne de basse jouée par les circuits simulés du filtre et de l'enveloppe.])
+// dessin de fond : couverture.py (panneau de couleur jusqu'à 8,8 cm, synthétiseur de 15,7 à 24,2 cm)
+#page(paper: "a4", margin: 0pt, header: none, footer: none, background: image("svg/couverture.svg", width: 21cm, height: 29.7cm))[
+  #set par(justify: false, leading: 0.5em, spacing: 0pt)
+  #let petites(c) = text(size: 7.5pt, weight: "semibold", fill: sarcelle, tracking: 1pt, c)
+  #place(dx: 9.9cm, dy: 1.9cm, block(width: 9.4cm)[
+    #text(size: 9pt, weight: "semibold", fill: sarcelle, tracking: 1.2pt)[ÉCOLE NATIONALE\ DES SCIENCES APPLIQUÉES\ DE FÈS]
+    #v(0.35cm) #text(size: 9.5pt, fill: gris)[Module : Circuits micro-ondes]
+    #v(2.1cm) #rect(width: 1.3cm, height: 2.5pt, fill: rouge)
+    #v(0.55cm) #serif(size: 22pt, weight: "semibold")[Rapport de projet]
+    #v(0.5cm) #serif(size: 42pt, weight: "semibold", fill: rouge)[Synthétiseur\ 2,4 GHz]
+    #v(0.65cm) #serif(size: 17pt, fill: marine)[De l'oscillateur micro-onde\ à la note de musique]
+  ])
+  #place(dx: 9.9cm, dy: 24.75cm, block(width: 9.4cm)[
+    #grid(columns: (1fr, auto), row-gutter: 0.22cm, petites[RÉALISÉ PAR], petites[ENCADRÉ PAR], serif(size: 14.5pt, weight: "semibold")[Nizar YARTAOUI], serif(size: 14.5pt, weight: "semibold")[Pr. Abdelhafid ESSAQY])
+    #v(0.42cm) #line(length: 100%, stroke: 0.6pt + trait) #v(0.32cm)
+    #grid(columns: (1fr, auto), text(size: 8.5pt, fill: gris)[Qucs-S, ngspice, Python], text(size: 8.5pt, weight: "semibold", fill: marine)[Décembre 2026])
+    #v(0.2cm) #link(depot)[#text(size: 8.5pt, fill: sarcelle)[github.com/nizaryart/ElectricToSofistic]]
+  ])
+  #place(dx: 9.9cm, dy: 28.05cm, block(width: 9.4cm)[#text(size: 6.3pt, fill: gris)[Couverture : portrait d'inspiration cubiste. L'écouteur du casque est un abaque de Smith.]])
 ]
 
 // ---------- mise en page ----------
